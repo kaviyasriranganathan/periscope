@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Marimba Periscope</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Minimal Top HUD -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-group resources">
+        <div class="res-pill" title="Notes — primary currency">
+          <span class="res-icon note-icon">♪</span>
+          <span id="res-notes">40</span>
+        </div>
+        <div class="res-pill" title="Timber — rosewood bars from bass hits &amp; combos">
+          <span class="res-icon timber-icon">▬</span>
+          <span id="res-timber">2</span>
+        </div>
+        <div class="res-pill" title="Harmony — earned from prism chains &amp; resonators">
+          <span class="res-icon harmony-icon">✦</span>
+          <span id="res-harmony">1</span>
+        </div>
+      </div>
+
+      <div id="quest-pill" class="quest-pill" title="Current amphitheater request">
+        <span class="quest-label">REQUEST</span>
+        <span id="quest-text">Hit 2 keys with a bounced beam</span>
+        <span id="quest-progress" class="quest-progress">0/2</span>
+      </div>
+
+      <div class="hud-group actions">
+        <div class="venue-badge" id="venue-badge">
+          <span class="venue-tier" id="venue-tier">I</span>
+          <span id="venue-name">Terrace Court</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle audio" aria-label="Toggle audio">🔊</button>
+        <button id="btn-help" class="icon-btn" title="How to play" aria-label="How to play">?</button>
+      </div>
+    </header>
+
+    <!-- Bottom Build Dock -->
+    <nav id="build-dock" class="hidden" aria-label="Build instruments">
+      <button class="dock-btn active" data-tool="aim" title="Aim periscope or click a stalk to rotate it">
+        <span class="dock-key">1</span>
+        <span class="dock-icon">◎</span>
+        <span class="dock-name">Aim / Rotate</span>
+        <span class="dock-cost">Free</span>
+      </button>
+      <button class="dock-btn" data-tool="prism" title="Bends &amp; amplifies the pitch beam">
+        <span class="dock-key">2</span>
+        <span class="dock-icon">◇</span>
+        <span class="dock-name">Prism Stalk</span>
+        <span class="dock-cost">15 ♪</span>
+      </button>
+      <button class="dock-btn" data-tool="splitter" title="Splits the beam into two harmonic rays">
+        <span class="dock-key">3</span>
+        <span class="dock-icon">⟠</span>
+        <span class="dock-name">Split Prism</span>
+        <span class="dock-cost">35 ♪ · 1 ✦</span>
+      </button>
+      <button class="dock-btn" data-tool="bell" title="Stores beam charge and emits Harmony orbs">
+        <span class="dock-key">4</span>
+        <span class="dock-icon">◒</span>
+        <span class="dock-name">Resonator</span>
+        <span class="dock-cost">45 ♪</span>
+      </button>
+      <button class="dock-btn" data-tool="tuner" title="Boosts nearby stalk &amp; key pitch value">
+        <span class="dock-key">5</span>
+        <span class="dock-icon">⌘</span>
+        <span class="dock-name">Brass Tuner</span>
+        <span class="dock-cost">30 ♪ · 2 ▬</span>
+      </button>
+      <button class="dock-btn upgrade-btn" id="btn-upgrade" title="Expand to the next percussion amphitheater">
+        <span class="dock-icon">▲</span>
+        <span class="dock-name">Upgrade Stage</span>
+        <span class="dock-cost" id="upgrade-cost">70 ♪ · 2 ✦ · 3 ▬</span>
+      </button>
+    </nav>
+
+    <!-- Subtle hint toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="overlay">
+      <div class="title-card">
+        <div class="title-emblem">◇</div>
+        <h1>Marimba Periscope</h1>
+        <p class="subtitle">Pitch sunlight through prism stalks across sunlit percussion amphitheaters.</p>
+        <div class="title-controls">
+          <span><strong>Move</strong> to aim beam</span>
+          <span>·</span>
+          <span><strong>Click</strong> to place / rotate</span>
+          <span>·</span>
+          <span><strong>Space</strong> for resonance pulse</span>
+        </div>
+        <button id="btn-play" class="primary-btn">Enter Amphitheater</button>
+      </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-overlay" class="overlay hidden">
+      <div class="help-card">
+        <button id="btn-close-help" class="close-btn" aria-label="Close">×</button>
+        <h2>How to Conduct</h2>
+        <ul>
+          <li><strong>Aim the Periscope:</strong> Move your cursor (or ← / → keys) to sweep the golden pitch beam across the stage.</li>
+          <li><strong>Prism Stalks (◇):</strong> Place stalks to bounce the beam into marimba keys. Select <em>Aim / Rotate</em> and click a stalk to turn its angle by 30°. Right-click any placed piece to refund 70%.</li>
+          <li><strong>Split Prisms (⟠):</strong> Divide one beam into two rays to strike multiple keys at once for chain bonuses.</li>
+          <li><strong>Resonator Bells (◒):</strong> Charge them with your beam to automatically radiate <strong>Harmony (✦)</strong> and trigger nearby keys.</li>
+          <li><strong>Brass Tuners (⌘):</strong> Boost the pitch multiplier of nearby stalks and keys, shifting the beam color from Amber → Coral → Jade → Azure.</li>
+          <li><strong>Resonance Pulse (Space):</strong> Release a burst along your active beam path whenever the pulse ring is ready!</li>
+        </ul>
+        <button id="btn-help-ok" class="primary-btn">Back to Stage</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
