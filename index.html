@@ -17,6 +17,10 @@
           <span class="res-icon harmony-icon">◆</span>
           <span id="hud-chamber">Chamber 1 / 2</span>
         </div>
+        <div class="res-pill" title="Remaining lives">
+          <span class="res-icon" style="color:#ff7979">♥</span>
+          <span id="hud-lives">3 / 3</span>
+        </div>
         <div class="res-pill" title="Elapsed time">
           <span class="res-icon note-icon">◷</span>
           <span id="hud-time">0:00</span>
@@ -75,6 +79,16 @@
           <li><strong>Marimba Periscope:</strong> Move your mouse to sweep the golden periscope beam through prism stalks and resonate marimba keys along the way.</li>
         </ul>
         <button id="btn-help-ok" class="primary-btn">Back to Chamber</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="title-card">
+        <div class="title-emblem" style="color:#ff7979">✖</div>
+        <h1>Out of Lives</h1>
+        <p class="subtitle">The amphitheater sentries and hazards caught you. Watch their patrol routes and try again.</p>
+        <button id="btn-retry" class="primary-btn">Try Again</button>
       </div>
     </div>
 

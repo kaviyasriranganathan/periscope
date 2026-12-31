@@ -169,9 +169,11 @@
   const titleOverlay = document.getElementById('title-overlay');
   const helpOverlay = document.getElementById('help-overlay');
   const winOverlay = document.getElementById('win-overlay');
+  const gameoverOverlay = document.getElementById('gameover-overlay');
   const toastEl = document.getElementById('toast');
 
   const hudChamberEl = document.getElementById('hud-chamber');
+  const hudLivesEl = document.getElementById('hud-lives');
   const hudTimeEl = document.getElementById('hud-time');
   const hudSpottedEl = document.getElementById('hud-spotted');
   const questTextEl = document.getElementById('quest-text');
@@ -197,7 +199,10 @@
     started: false,
     paused: false,
     won: false,
+    gameOver: false,
     chamberIndex: 0,
+    lives: 3,
+    maxLives: 3,
     elapsed: 0,
     spottedCount: 0,
     time: 0,
@@ -385,6 +390,7 @@
   function updateHUD() {
     const ch = CHAMBERS[state.chamberIndex];
     hudChamberEl.textContent = `Chamber ${state.chamberIndex + 1} / ${CHAMBERS.length}`;
+    if (hudLivesEl) hudLivesEl.textContent = `${state.lives} / ${state.maxLives}`;
     hudTimeEl.textContent = formatTime(state.elapsed);
     hudSpottedEl.textContent = state.spottedCount;
     venueTierEl.textContent = ch.roman;
@@ -509,7 +515,7 @@
 
     // Immediate hazard check on stepping onto trap tile
     if (state.player.invuln <= 0 && CHAMBERS[state.chamberIndex].grid[nr][nc] === 'H') {
-      resetPlayerToStart('Stepped on a hazard grate! Find a safe route around.');
+      resetPlayerToStart('-1 ♥ Stepped on a hazard grate! Find a safe route around.');
       return;
     }
 
@@ -604,20 +610,25 @@
     sound.unlock();
     state.started = true;
     state.won = false;
+    state.gameOver = false;
     state.paused = false;
+    state.lives = state.maxLives;
     state.elapsed = 0;
     state.spottedCount = 0;
     state.tutorial = { selected: false, rotated: false, moved: false };
     titleOverlay.classList.add('hidden');
     winOverlay.classList.add('hidden');
+    if (gameoverOverlay) gameoverOverlay.classList.add('hidden');
     hudTop.classList.remove('hidden');
     buildChamber(0);
     sound.playStageClear();
-    showToast('Chamber I: Avoid sentries & hazards, reach the Exit Arch!');
+    showToast('Chamber I: Watch the sentry & reach the Exit Arch! (3 lives)');
   }
 
   document.getElementById('btn-play').addEventListener('click', startNewGame);
   document.getElementById('btn-replay').addEventListener('click', startNewGame);
+  const retryBtn = document.getElementById('btn-retry');
+  if (retryBtn) retryBtn.addEventListener('click', startNewGame);
 
   // ---------- Update ----------
   function update(dt) {
@@ -671,14 +682,26 @@
           u.state = 'crumbled';
           spawnRing(u.x + u.w * 0.5, u.y + u.h * 0.5, '#ff6b35', tileSize * 0.85);
           if (state.player.c === u.c && state.player.r === u.r && state.player.invuln <= 0) {
-            resetPlayerToStart('Floor crumbled beneath you! Move faster over unstable tiles.');
+            resetPlayerToStart('-1 ♥ Floor crumbled beneath you! Move faster over unstable tiles.');
             break;
           }
         }
       }
     }
 
-    // Sentries patrol & line-of-sight detection
+    // Update pulsing acoustic dampeners
+    for (const d of state.dampeners) {
+      d.timer -= dt;
+      if (d.timer <= 0) {
+        d.active = !d.active;
+        d.timer = d.active ? d.cycleActive : d.cycleInactive;
+        if (d.active) {
+          spawnRing(d.x, d.y, '#ff9f43', tileSize * 0.7);
+        }
+      }
+    }
+
+    // Sentries patrol & collision / line-of-sight detection
     for (const s of state.sentries) {
       const wp = s.waypoints[s.wpIndex];
       const dx = wp.x - s.x;
@@ -697,10 +720,15 @@
         const px = state.player.x - s.x;
         const py = state.player.y - s.y;
         const pDist = Math.hypot(px, py);
+        // Direct body collision OR vision-cone detection
+        if (pDist < tileSize * 0.42) {
+          resetPlayerToStart('-1 ♥ Collided with a sentry! Stay clear of patrol lanes.');
+          break;
+        }
         if (pDist < s.range) {
           const angDiff = Math.abs(normalizeAngle(Math.atan2(py, px) - s.angle));
           if (angDiff < s.fov * 0.5 && hasLineOfSight(s.x, s.y, state.player.x, state.player.y)) {
-            resetPlayerToStart('Spotted by a sentry! Hide behind wall tiles.');
+            resetPlayerToStart('-1 ♥ Spotted by a sentry! Hide behind wall tiles.');
             break;
           }
         }
@@ -723,16 +751,23 @@
   function resetPlayerToStart(msg) {
     sound.playAlert();
     state.spottedCount++;
+    state.lives = Math.max(0, state.lives - 1);
     state.caughtFlash = 1.0;
-    spawnRing(state.player.x, state.player.y, '#ff6b6b', tileSize * 0.9);
+    spawnRing(state.player.x, state.player.y, '#ff6b6b', tileSize * 0.95);
+    const start = tileCenter(state.startTile.c, state.startTile.r);
     state.player.c = state.startTile.c;
     state.player.r = state.startTile.r;
-    const start = tileCenter(state.startTile.c, state.startTile.r);
     state.player.x = start.x;
     state.player.y = start.y;
-    state.player.invuln = 1.1;
+    state.player.invuln = 1.25;
     showToast(msg);
     updateHUD();
+
+    if (state.lives <= 0) {
+      state.gameOver = true;
+      state.paused = true;
+      if (gameoverOverlay) gameoverOverlay.classList.remove('hidden');
+    }
   }
 
   function onChamberComplete() {
@@ -1104,8 +1139,8 @@
 
   function drawSentryPatrolPaths() {
     ctx.save();
-    ctx.strokeStyle = 'rgba(180, 48, 48, 0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(180, 48, 48, 0.42)';
+    ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 6]);
     for (const s of state.sentries) {
       ctx.beginPath();
@@ -1114,6 +1149,15 @@
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    // Clear waypoint turn markers along each sentry patrol route
+    for (const s of state.sentries) {
+      for (const wp of s.waypoints) {
+        ctx.fillStyle = 'rgba(180, 48, 48, 0.55)';
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
@@ -1398,6 +1442,16 @@
         }
       }
 
+      // Check active acoustic dampeners (intercept and stop the beam)
+      for (const d of state.dampeners) {
+        if (!d.active) continue;
+        const t = rayCircleDist(ox, oy, dx, dy, closestT, d.x, d.y, tileSize * 0.34);
+        if (t !== null && t < closestT) {
+          closestT = t;
+          hitPrismIdx = -1;
+        }
+      }
+
       // Check solid walls (ignore the very bottom border wall on initial launch so the beam enters cleanly)
       for (const w of state.walls) {
         if (bounce === 0 && w.r === gridRows - 1) continue;
@@ -1518,6 +1572,45 @@
     ctx.restore();
   }
 
+  function drawDampeners() {
+    for (const d of state.dampeners) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * 5);
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      if (d.active) {
+        ctx.fillStyle = `rgba(255, 159, 67, ${0.22 + pulse * 0.16})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * (0.40 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4a2511';
+        ctx.strokeStyle = '#ff9f43';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(60, 48, 42, 0.45)';
+        ctx.strokeStyle = 'rgba(200, 160, 120, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+      drawMicroLabel(
+        d.active ? 'DAMP ON' : 'DAMP OFF',
+        d.x,
+        d.y + tileSize * 0.38,
+        d.active ? 'rgba(180,83,9,0.92)' : 'rgba(60,48,42,0.82)',
+        d.active ? '#fff3d6' : '#ddd'
+      );
+    }
+  }
+
   function render() {
     drawBackground();
     drawTiles();
@@ -1525,6 +1618,7 @@
     drawHazards();
     drawStartAndExit();
     drawPitchBeam();
+    drawDampeners();
     drawPrisms();
     drawSentries();
     drawPlayer();
