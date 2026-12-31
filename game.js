@@ -107,21 +107,23 @@
       wallTop: '#b56747',
       wallSide: '#7f3f29',
       accent: '#f2cb72',
+      // Single-screen introductory chamber:
+      // - 2-node periscope network (exactly 2 prism stalks 'P')
+      // - 1 patrolling sentry
+      // - No acoustic dampers, crumbling floor tiles, or hazard traps
       grid: [
         '################',
-        '#S..#....P....E#',
-        '#...#..#...H...#',
-        '#..P...#...#...#',
-        '#..#...H...#...#',
-        '#..#...#...P...#',
-        '#......#...#...#',
-        '#..H...P.......#',
+        '#S..#.........E#',
+        '#...#..#...#...#',
+        '#...#..#...#...#',
+        '#...P..#...P...#',
+        '#......#.......#',
+        '#..##..#..##...#',
+        '#..............#',
         '################'
       ],
       sentries: [
-        { waypoints: [[5, 2], [5, 6]], speed: 2.0, range: 3.6, fov: 0.78 },
-        { waypoints: [[9, 6], [9, 2]], speed: 2.1, range: 3.6, fov: 0.78 },
-        { waypoints: [[12, 3], [14, 6]], speed: 1.9, range: 3.4, fov: 0.75 }
+        { waypoints: [[9, 2], [9, 6]], speed: 1.9, range: 3.5, fov: 0.76 }
       ]
     },
     {
