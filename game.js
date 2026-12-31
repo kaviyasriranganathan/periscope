@@ -136,22 +136,26 @@
       wallTop: '#7b5856',
       wallSide: '#513738',
       accent: '#8cd4ff',
+      // Advanced single-screen chamber:
+      // - 5 prism stalks ('P') for multi-bounce routing
+      // - 4 faster patrolling sentries
+      // - 6 dangerous floor hazard tiles ('H')
       grid: [
         '################',
-        '#S...#...H....E#',
-        '#.#..#..P#..#..#',
-        '#.#..P...#..#..#',
-        '#.#..#...#..H..#',
-        '#....#...#..#..#',
-        '#..H...P.#..P..#',
-        '#..#.....H.....#',
+        '#S..#..H..P...E#',
+        '#.#.#..#..#.#..#',
+        '#.#.P..H..#.#..#',
+        '#.#.#..#..P.H..#',
+        '#...#..P..#.#..#',
+        '#.H.#..#..#.P..#',
+        '#...H..#..H....#',
         '################'
       ],
       sentries: [
-        { waypoints: [[3, 5], [3, 1]], speed: 2.2, range: 3.6, fov: 0.80 },
-        { waypoints: [[7, 1], [7, 6]], speed: 2.3, range: 3.7, fov: 0.78 },
-        { waypoints: [[10, 6], [10, 2]], speed: 2.2, range: 3.6, fov: 0.78 },
-        { waypoints: [[13, 2], [13, 6]], speed: 2.1, range: 3.5, fov: 0.75 }
+        { waypoints: [[2, 5], [2, 1]], speed: 2.5, range: 3.8, fov: 0.82 },
+        { waypoints: [[5, 1], [5, 6]], speed: 2.6, range: 3.9, fov: 0.82 },
+        { waypoints: [[8, 6], [8, 2]], speed: 2.5, range: 3.8, fov: 0.80 },
+        { waypoints: [[13, 2], [13, 6]], speed: 2.4, range: 3.7, fov: 0.80 }
       ]
     }
   ];
