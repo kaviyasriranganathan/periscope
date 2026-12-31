@@ -168,6 +168,7 @@
   const hudChamberEl = document.getElementById('hud-chamber');
   const hudTimeEl = document.getElementById('hud-time');
   const hudSpottedEl = document.getElementById('hud-spotted');
+  const questTextEl = document.getElementById('quest-text');
   const venueTierEl = document.getElementById('venue-tier');
   const venueNameEl = document.getElementById('venue-name');
   const winTimeEl = document.getElementById('win-time');
@@ -211,7 +212,8 @@
     keys: { up: false, down: false, left: false, right: false },
     toastTimer: 0,
     caughtFlash: 0,
-    transitionTimer: 0
+    transitionTimer: 0,
+    tutorial: { selected: false, rotated: false, moved: false }
   };
 
   function tileCenter(c, r) {
@@ -357,6 +359,22 @@
     hudSpottedEl.textContent = state.spottedCount;
     venueTierEl.textContent = ch.roman;
     venueNameEl.textContent = ch.name;
+
+    if (questTextEl) {
+      if (state.chamberIndex === 0) {
+        if (!state.tutorial.selected) {
+          questTextEl.textContent = '1/4  Click a PRISM stalk to select it';
+        } else if (!state.tutorial.rotated) {
+          questTextEl.textContent = '2/4  Press Q or E (or click prism) to rotate & watch the beam';
+        } else if (!state.tutorial.moved) {
+          questTextEl.textContent = '3/4  Move with Arrow Keys or WASD onto the green SAFE tiles';
+        } else {
+          questTextEl.textContent = '4/4  Time your crossing past the SENTRY to reach EXIT';
+        }
+      } else {
+        questTextEl.textContent = 'Avoid sentries & traps and reach the EXIT Arch';
+      }
+    }
   }
 
   // ---------- Collision & Line-of-Sight ----------
@@ -431,6 +449,10 @@
 
     state.player.c = nc;
     state.player.r = nr;
+    if (!state.tutorial.moved) {
+      state.tutorial.moved = true;
+      updateHUD();
+    }
     const dest = tileCenter(nc, nr);
     spawnRing(dest.x, dest.y, 'rgba(15, 139, 109, 0.55)', tileSize * 0.35);
 
@@ -459,6 +481,10 @@
     if (state.selectedPrismIndex < 0 || state.selectedPrismIndex >= state.prisms.length) return;
     const pr = state.prisms[state.selectedPrismIndex];
     pr.angle = (pr.angle + deltaAngle + Math.PI * 2) % (Math.PI * 2);
+    if (!state.tutorial.rotated) {
+      state.tutorial.rotated = true;
+      updateHUD();
+    }
     tracePitchBeam(); // Update beam path immediately after rotation
     sound.playMarimba((pr.c + pr.r + 3) % PENTATONIC.length, 0.8);
     spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.62);
@@ -479,6 +505,10 @@
           rotateSelectedPrism(Math.PI / 6);
         } else {
           state.selectedPrismIndex = i;
+          if (!state.tutorial.selected) {
+            state.tutorial.selected = true;
+            updateHUD();
+          }
           sound.playMarimba((pr.c + pr.r + 2) % PENTATONIC.length, 0.9);
           spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.72);
         }
@@ -534,6 +564,7 @@
     state.paused = false;
     state.elapsed = 0;
     state.spottedCount = 0;
+    state.tutorial = { selected: false, rotated: false, moved: false };
     titleOverlay.classList.add('hidden');
     winOverlay.classList.add('hidden');
     hudTop.classList.remove('hidden');
