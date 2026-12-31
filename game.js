@@ -449,6 +449,15 @@
     }
   }
 
+  function rotateSelectedPrism(deltaAngle) {
+    if (!state.started || state.paused || state.won) return;
+    if (state.selectedPrismIndex < 0 || state.selectedPrismIndex >= state.prisms.length) return;
+    const pr = state.prisms[state.selectedPrismIndex];
+    pr.angle = (pr.angle + deltaAngle + Math.PI * 2) % (Math.PI * 2);
+    sound.playMarimba((pr.c + pr.r + 3) % PENTATONIC.length, 0.8);
+    spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.62);
+  }
+
   canvas.addEventListener('pointerdown', e => {
     if (!state.started || state.paused || state.won) return;
     sound.unlock();
@@ -456,13 +465,17 @@
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
 
-    // 1. Responsive prism stalk selection (checked first so clicking a prism always selects it)
+    // 1. Responsive prism stalk selection & click-to-rotate if already selected
     for (let i = 0; i < state.prisms.length; i++) {
       const pr = state.prisms[i];
       if (Math.hypot(mx - pr.x, my - pr.y) <= tileSize * 0.48) {
-        state.selectedPrismIndex = i;
-        sound.playMarimba((pr.c + pr.r + 2) % PENTATONIC.length, 0.9);
-        spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.72);
+        if (state.selectedPrismIndex === i) {
+          rotateSelectedPrism(Math.PI / 6);
+        } else {
+          state.selectedPrismIndex = i;
+          sound.playMarimba((pr.c + pr.r + 2) % PENTATONIC.length, 0.9);
+          spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.72);
+        }
         return;
       }
     }
@@ -478,7 +491,7 @@
   });
 
   window.addEventListener('keydown', e => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
       e.preventDefault();
     }
     if (e.repeat) return;
@@ -486,6 +499,8 @@
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') tryMove(0, 1);
     else if (e.code === 'ArrowLeft' || e.code === 'KeyA') tryMove(-1, 0);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') tryMove(1, 0);
+    else if (e.code === 'KeyQ') rotateSelectedPrism(-Math.PI / 6);
+    else if (e.code === 'KeyE') rotateSelectedPrism(Math.PI / 6);
   });
 
   muteBtn.addEventListener('click', () => {
@@ -562,11 +577,6 @@
     state.player.y += (dest.y - state.player.y) * Math.min(1, dt * 18);
 
     state.player.invuln = Math.max(0, state.player.invuln - dt);
-
-    // Prism rotation animation
-    for (const pr of state.prisms) {
-      pr.angle += dt * 0.45;
-    }
 
     // Sentries patrol & line-of-sight detection
     for (const s of state.sentries) {
@@ -833,27 +843,39 @@
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.rotate(pr.angle);
+
+      // Clear orientation ray extending forward from the prism
+      ctx.strokeStyle = isSelected ? 'rgba(255, 224, 125, 0.85)' : 'rgba(111, 216, 242, 0.5)';
+      ctx.lineWidth = isSelected ? 3.5 : 2;
+      ctx.beginPath();
+      ctx.moveTo(tileSize * 0.22, 0);
+      ctx.lineTo(tileSize * (isSelected ? 0.92 : 0.48), 0);
+      ctx.stroke();
+
+      // Crystal body with directional arrow tip
       const sz = tileSize * (isSelected ? 0.28 : 0.25);
       ctx.fillStyle = isSelected ? '#e8fcff' : 'rgba(179, 240, 255, 0.92)';
       ctx.strokeStyle = isSelected ? '#ffe07d' : '#1d6b80';
       ctx.lineWidth = isSelected ? 2.8 : 2.2;
       ctx.beginPath();
-      ctx.moveTo(sz, 0);
-      ctx.lineTo(0, -sz * 0.78);
-      ctx.lineTo(-sz, 0);
-      ctx.lineTo(0, sz * 0.78);
+      ctx.moveTo(sz * 1.15, 0);
+      ctx.lineTo(-sz * 0.3, -sz * 0.78);
+      ctx.lineTo(-sz * 0.9, 0);
+      ctx.lineTo(-sz * 0.3, sz * 0.78);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#ffffff';
+      // Directional arrowhead dot at front tip
+      ctx.fillStyle = isSelected ? '#ffe07d' : '#1d6b80';
       ctx.beginPath();
-      ctx.arc(0, 0, sz * 0.22, 0, Math.PI * 2);
+      ctx.arc(sz * 0.58, 0, sz * 0.20, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
+      const deg = Math.round(((pr.angle * 180) / Math.PI + 360) % 360);
       if (isSelected) {
-        drawMicroLabel('SELECTED', pr.x, pr.y + tileSize * 0.40, 'rgba(217,164,65,0.96)', '#24160f');
+        drawMicroLabel(`${deg}° Q/E`, pr.x, pr.y + tileSize * 0.40, 'rgba(217,164,65,0.96)', '#24160f');
       } else {
         drawMicroLabel('PRISM', pr.x, pr.y + tileSize * 0.36, 'rgba(29,107,128,0.88)', '#e6fbff');
       }
