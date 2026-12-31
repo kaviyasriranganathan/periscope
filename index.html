@@ -13,24 +13,23 @@
     <!-- Minimal Top HUD -->
     <header id="hud-top" class="hidden">
       <div class="hud-group resources">
-        <div class="res-pill" title="Notes — primary currency">
-          <span class="res-icon note-icon">♪</span>
-          <span id="res-notes">40</span>
+        <div class="res-pill" title="Current chamber">
+          <span class="res-icon harmony-icon">◆</span>
+          <span id="hud-chamber">Chamber 1 / 2</span>
         </div>
-        <div class="res-pill" title="Timber — rosewood bars from bass hits &amp; combos">
-          <span class="res-icon timber-icon">▬</span>
-          <span id="res-timber">2</span>
+        <div class="res-pill" title="Elapsed time">
+          <span class="res-icon note-icon">◷</span>
+          <span id="hud-time">0:00</span>
         </div>
-        <div class="res-pill" title="Harmony — earned from prism chains &amp; resonators">
-          <span class="res-icon harmony-icon">✦</span>
-          <span id="res-harmony">1</span>
+        <div class="res-pill" title="Times spotted by sentries">
+          <span class="res-icon timber-icon">◉</span>
+          <span id="hud-spotted">0</span>
         </div>
       </div>
 
-      <div id="quest-pill" class="quest-pill" title="Current amphitheater request">
-        <span class="quest-label">REQUEST</span>
-        <span id="quest-text">Hit 2 keys with a bounced beam</span>
-        <span id="quest-progress" class="quest-progress">0/2</span>
+      <div id="quest-pill" class="quest-pill" title="Current chamber objective">
+        <span class="quest-label">GOAL</span>
+        <span id="quest-text">Watch the sentries and reach the Exit Arch</span>
       </div>
 
       <div class="hud-group actions">
@@ -43,45 +42,6 @@
       </div>
     </header>
 
-    <!-- Bottom Build Dock -->
-    <nav id="build-dock" class="hidden" aria-label="Build instruments">
-      <button class="dock-btn active" data-tool="aim" title="Aim periscope or click a stalk to rotate it">
-        <span class="dock-key">1</span>
-        <span class="dock-icon">◎</span>
-        <span class="dock-name">Aim / Rotate</span>
-        <span class="dock-cost">Free</span>
-      </button>
-      <button class="dock-btn" data-tool="prism" title="Bends &amp; amplifies the pitch beam">
-        <span class="dock-key">2</span>
-        <span class="dock-icon">◇</span>
-        <span class="dock-name">Prism Stalk</span>
-        <span class="dock-cost">15 ♪</span>
-      </button>
-      <button class="dock-btn" data-tool="splitter" title="Splits the beam into two harmonic rays">
-        <span class="dock-key">3</span>
-        <span class="dock-icon">⟠</span>
-        <span class="dock-name">Split Prism</span>
-        <span class="dock-cost">35 ♪ · 1 ✦</span>
-      </button>
-      <button class="dock-btn" data-tool="bell" title="Stores beam charge and emits Harmony orbs">
-        <span class="dock-key">4</span>
-        <span class="dock-icon">◒</span>
-        <span class="dock-name">Resonator</span>
-        <span class="dock-cost">45 ♪</span>
-      </button>
-      <button class="dock-btn" data-tool="tuner" title="Boosts nearby stalk &amp; key pitch value">
-        <span class="dock-key">5</span>
-        <span class="dock-icon">⌘</span>
-        <span class="dock-name">Brass Tuner</span>
-        <span class="dock-cost">30 ♪ · 2 ▬</span>
-      </button>
-      <button class="dock-btn upgrade-btn" id="btn-upgrade" title="Expand to the next percussion amphitheater">
-        <span class="dock-icon">▲</span>
-        <span class="dock-name">Upgrade Stage</span>
-        <span class="dock-cost" id="upgrade-cost">70 ♪ · 2 ✦ · 3 ▬</span>
-      </button>
-    </nav>
-
     <!-- Subtle hint toast -->
     <div id="toast" class="toast hidden"></div>
 
@@ -90,15 +50,15 @@
       <div class="title-card">
         <div class="title-emblem">◇</div>
         <h1>Marimba Periscope</h1>
-        <p class="subtitle">Pitch sunlight through prism stalks across sunlit percussion amphitheaters.</p>
+        <p class="subtitle">Navigate two sunlit percussion chambers, watch patrolling sentries, and reach both Exit Arches to win.</p>
         <div class="title-controls">
-          <span><strong>Move</strong> to aim beam</span>
+          <span><strong>WASD / Arrows</strong> to move</span>
           <span>·</span>
-          <span><strong>Click</strong> to place / rotate</span>
+          <span><strong>Hide behind pillars</strong></span>
           <span>·</span>
-          <span><strong>Space</strong> for resonance pulse</span>
+          <span><strong>Reach the Exit Arch</strong></span>
         </div>
-        <button id="btn-play" class="primary-btn">Enter Amphitheater</button>
+        <button id="btn-play" class="primary-btn">Enter Chamber I</button>
       </div>
     </div>
 
@@ -106,16 +66,30 @@
     <div id="help-overlay" class="overlay hidden">
       <div class="help-card">
         <button id="btn-close-help" class="close-btn" aria-label="Close">×</button>
-        <h2>How to Conduct</h2>
+        <h2>How to Escape</h2>
         <ul>
-          <li><strong>Aim the Periscope:</strong> Move your cursor (or ← / → keys) to sweep the golden pitch beam across the stage.</li>
-          <li><strong>Prism Stalks (◇):</strong> Place stalks to bounce the beam into marimba keys. Select <em>Aim / Rotate</em> and click a stalk to turn its angle by 30°. Right-click any placed piece to refund 70%.</li>
-          <li><strong>Split Prisms (⟠):</strong> Divide one beam into two rays to strike multiple keys at once for chain bonuses.</li>
-          <li><strong>Resonator Bells (◒):</strong> Charge them with your beam to automatically radiate <strong>Harmony (✦)</strong> and trigger nearby keys.</li>
-          <li><strong>Brass Tuners (⌘):</strong> Boost the pitch multiplier of nearby stalks and keys, shifting the beam color from Amber → Coral → Jade → Azure.</li>
-          <li><strong>Resonance Pulse (Space):</strong> Release a burst along your active beam path whenever the pulse ring is ready!</li>
+          <li><strong>Goal:</strong> Find a safe route to the glowing <strong>Exit Arch</strong> in both chambers to win the game.</li>
+          <li><strong>Move:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> (or click/tap on the floor to walk there).</li>
+          <li><strong>Patrolling Sentries:</strong> Watch their amber-red vision cones. Stepping into an unobstructed cone resets you to the chamber start.</li>
+          <li><strong>Take Cover:</strong> Solid stone <strong>pillars</strong> block sentry vision cones—wait behind them until the path clears.</li>
+          <li><strong>Marimba Periscope:</strong> Move your mouse to sweep the golden periscope beam through prism stalks and resonate marimba keys along the way.</li>
         </ul>
-        <button id="btn-help-ok" class="primary-btn">Back to Stage</button>
+        <button id="btn-help-ok" class="primary-btn">Back to Chamber</button>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="win-overlay" class="overlay hidden">
+      <div class="title-card">
+        <div class="title-emblem">✦</div>
+        <h1>Amphitheater Cleared!</h1>
+        <p class="subtitle">You navigated both chambers safely past every patrolling sentry and reached the final Exit Arch.</p>
+        <div class="title-controls" id="win-stats">
+          <span>Time: <strong id="win-time">0:00</strong></span>
+          <span>·</span>
+          <span>Times Spotted: <strong id="win-spotted">0</strong></span>
+        </div>
+        <button id="btn-replay" class="primary-btn">Play Again</button>
       </div>
     </div>
   </div>
