@@ -1383,7 +1383,22 @@ html, body {
 
   function onChamberComplete() {
     const exit = tileCenter(state.exitTile.c, state.exitTile.r);
-    spawnRing(exit.x, exit.y, '#7ee6c9', tileSize * 1.4);
+    // Celebratory finish-line shockwave rings
+    spawnRing(exit.x, exit.y, '#7ee6c9', tileSize * 1.8);
+    spawnRing(exit.x, exit.y, '#ffe07d', tileSize * 1.35);
+    spawnRing(exit.x, exit.y, '#ffffff', tileSize * 0.95);
+
+    // Burst of celebratory sparks across the Exit Arch
+    for (let i = 0; i < 20; i++) {
+      const ang = (Math.PI * 2 * i) / 20 + Math.random() * 0.2;
+      const dist = tileSize * (0.45 + Math.random() * 0.65);
+      spawnRing(
+        exit.x + Math.cos(ang) * dist,
+        exit.y + Math.sin(ang) * dist,
+        i % 2 === 0 ? '#ffe07d' : '#7ee6c9',
+        tileSize * 0.35
+      );
+    }
 
     if (state.chamberIndex < CHAMBERS.length - 1) {
       sound.playStageClear();
