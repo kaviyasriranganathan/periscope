@@ -193,7 +193,7 @@
     spottedCount: 0,
     time: 0,
     aimAngle: -Math.PI / 2,
-    player: { x: 0, y: 0, r: 14, invuln: 0, target: null },
+    player: { c: 1, r: 1, x: 0, y: 0, rSize: 14, invuln: 0 },
     startTile: { c: 1, r: 1 },
     exitTile: { c: 14, r: 1 },
     walls: [],
@@ -224,7 +224,7 @@
     tileSize = Math.floor(Math.min(availW / gridCols, availH / gridRows));
     boardX = Math.floor((width - tileSize * gridCols) * 0.5);
     boardY = Math.floor(78 + (height - 78 - tileSize * gridRows) * 0.5);
-    state.player.r = Math.max(9, tileSize * 0.28);
+    state.player.rSize = Math.max(9, tileSize * 0.28);
   }
 
   function buildChamber(index, keepPlayerPos = false) {
@@ -274,10 +274,11 @@
     }
 
     if (!keepPlayerPos) {
+      state.player.c = state.startTile.c;
+      state.player.r = state.startTile.r;
       const start = tileCenter(state.startTile.c, state.startTile.r);
       state.player.x = start.x;
       state.player.y = start.y;
-      state.player.target = null;
       state.player.invuln = 1.0;
     }
 
@@ -411,26 +412,65 @@
     state.aimAngle = Math.atan2(my - (height - 14), mx - width * 0.5);
   });
 
+  function tryMove(dc, dr) {
+    if (!state.started || state.paused || state.won || state.transitionTimer > 0) return;
+    sound.unlock();
+    const nc = state.player.c + dc;
+    const nr = state.player.r + dr;
+    // Prevent moving beyond board edges
+    if (nc < 0 || nc >= gridCols || nr < 0 || nr >= gridRows) return;
+    // Prevent moving through walls
+    if (CHAMBERS[state.chamberIndex].grid[nr][nc] === '#') return;
+
+    state.player.c = nc;
+    state.player.r = nr;
+    const dest = tileCenter(nc, nr);
+    spawnRing(dest.x, dest.y, 'rgba(15, 139, 109, 0.55)', tileSize * 0.35);
+
+    // Prism chimes when stepping onto a prism tile
+    for (const pr of state.prisms) {
+      if (pr.c === nc && pr.r === nr) {
+        sound.playMarimba((pr.c + pr.r) % PENTATONIC.length, 0.85);
+        spawnRing(pr.x, pr.y, '#9cf3dc', tileSize * 0.65);
+      }
+    }
+
+    // Immediate hazard check on stepping onto trap tile
+    if (state.player.invuln <= 0 && CHAMBERS[state.chamberIndex].grid[nr][nc] === 'H') {
+      resetPlayerToStart('Stepped on a hazard grate! Find a safe route around.');
+      return;
+    }
+
+    // Immediate exit check on stepping onto exit tile
+    if (nc === state.exitTile.c && nr === state.exitTile.r) {
+      onChamberComplete();
+    }
+  }
+
   canvas.addEventListener('pointerdown', e => {
     if (!state.started || state.paused || state.won) return;
     sound.unlock();
     const rect = canvas.getBoundingClientRect();
-    state.player.target = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    spawnRing(state.player.target.x, state.player.target.y, '#ffe07d', tileSize * 0.4);
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const tc = Math.floor((mx - boardX) / tileSize);
+    const tr = Math.floor((my - boardY) / tileSize);
+    const dc = tc - state.player.c;
+    const dr = tr - state.player.r;
+    if (Math.abs(dc) + Math.abs(dr) === 1) {
+      tryMove(dc, dr);
+    }
   });
 
   window.addEventListener('keydown', e => {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.up = true;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') state.keys.down = true;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = true;
-  });
-
-  window.addEventListener('keyup', e => {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.up = false;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') state.keys.down = false;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (e.repeat) return;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') tryMove(0, -1);
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') tryMove(0, 1);
+    else if (e.code === 'ArrowLeft' || e.code === 'KeyA') tryMove(-1, 0);
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') tryMove(1, 0);
   });
 
   muteBtn.addEventListener('click', () => {
@@ -501,62 +541,16 @@
       return;
     }
 
-    // Player movement
-    const speed = tileSize * 3.4;
-    let mx = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
-    let my = (state.keys.down ? 1 : 0) - (state.keys.up ? 1 : 0);
-
-    if (mx !== 0 || my !== 0) {
-      state.player.target = null;
-      const len = Math.hypot(mx, my);
-      state.player.x += (mx / len) * speed * dt;
-      state.player.y += (my / len) * speed * dt;
-    } else if (state.player.target) {
-      const dx = state.player.target.x - state.player.x;
-      const dy = state.player.target.y - state.player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 5) {
-        state.player.x += (dx / dist) * speed * dt;
-        state.player.y += (dy / dist) * speed * dt;
-      } else {
-        state.player.target = null;
-      }
-    }
-
-    // Resolve wall collisions
-    for (const w of state.walls) {
-      const res = resolveCircleRect(state.player.x, state.player.y, state.player.r, w);
-      state.player.x = res.x;
-      state.player.y = res.y;
-    }
+    // Smoothly slide visual player token to current grid tile center
+    const dest = tileCenter(state.player.c, state.player.r);
+    state.player.x += (dest.x - state.player.x) * Math.min(1, dt * 18);
+    state.player.y += (dest.y - state.player.y) * Math.min(1, dt * 18);
 
     state.player.invuln = Math.max(0, state.player.invuln - dt);
 
-    // Prism chimes when brushing past
+    // Prism rotation animation
     for (const pr of state.prisms) {
       pr.angle += dt * 0.45;
-      pr.chimeCd = Math.max(0, pr.chimeCd - dt);
-      if (pr.chimeCd <= 0 && Math.hypot(state.player.x - pr.x, state.player.y - pr.y) < tileSize * 0.48) {
-        pr.chimeCd = 1.2;
-        sound.playMarimba((pr.c + pr.r) % PENTATONIC.length, 0.85);
-        spawnRing(pr.x, pr.y, '#9cf3dc', tileSize * 0.65);
-      }
-    }
-
-    // Hazards check (always active ember/spike grate)
-    if (state.player.invuln <= 0) {
-      for (const h of state.hazards) {
-        const pad = tileSize * 0.22;
-        if (
-          state.player.x > h.x + pad &&
-          state.player.x < h.x + h.w - pad &&
-          state.player.y > h.y + pad &&
-          state.player.y < h.y + h.h - pad
-        ) {
-          resetPlayerToStart('Stepped on a hazard grate! Find a safe route around.');
-          break;
-        }
-      }
     }
 
     // Sentries patrol & line-of-sight detection
@@ -602,10 +596,11 @@
     state.spottedCount++;
     state.caughtFlash = 1.0;
     spawnRing(state.player.x, state.player.y, '#ff6b6b', tileSize * 0.9);
+    state.player.c = state.startTile.c;
+    state.player.r = state.startTile.r;
     const start = tileCenter(state.startTile.c, state.startTile.r);
     state.player.x = start.x;
     state.player.y = start.y;
-    state.player.target = null;
     state.player.invuln = 1.1;
     showToast(msg);
     updateHUD();
@@ -903,6 +898,7 @@
 
   function drawPlayer() {
     const p = state.player;
+    const pr = p.rSize;
     ctx.save();
     ctx.translate(p.x, p.y);
     if (p.invuln > 0 && Math.floor(state.time * 12) % 2 === 0) {
@@ -910,12 +906,12 @@
     }
     ctx.fillStyle = 'rgba(25, 14, 8, 0.30)';
     ctx.beginPath();
-    ctx.ellipse(0, p.r * 0.72, p.r * 0.85, p.r * 0.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, pr * 0.72, pr * 0.85, pr * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#0f8b6d';
     ctx.beginPath();
-    ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+    ctx.arc(0, 0, pr, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
@@ -923,11 +919,11 @@
 
     ctx.fillStyle = '#ffe07d';
     ctx.beginPath();
-    ctx.arc(0, -1, p.r * 0.36, 0, Math.PI * 2);
+    ctx.arc(0, -1, pr * 0.36, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    drawMicroLabel('YOU', p.x, p.y - p.r - 11, 'rgba(15,139,109,0.94)', '#ffffff');
+    drawMicroLabel('YOU', p.x, p.y - pr - 11, 'rgba(15,139,109,0.94)', '#ffffff');
   }
 
   function drawLegend() {
