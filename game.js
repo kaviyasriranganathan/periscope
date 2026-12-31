@@ -648,11 +648,15 @@
     // Update unstable crumbling floor tiles (2-second countdown)
     for (const u of state.unstableTiles) {
       if (u.state === 'cracking') {
+        const prev = u.timer;
         u.timer -= dt;
+        // Fair audio cues at 1.0s and 0.5s remaining
+        if (prev > 1.0 && u.timer <= 1.0) sound.playMarimba(1, 0.65);
+        if (prev > 0.5 && u.timer <= 0.5) sound.playMarimba(2, 0.8);
         if (u.timer <= 0) {
           u.timer = 0;
           u.state = 'crumbled';
-          spawnRing(u.x + u.w * 0.5, u.y + u.h * 0.5, '#c46c3b', tileSize * 0.8);
+          spawnRing(u.x + u.w * 0.5, u.y + u.h * 0.5, '#ff6b35', tileSize * 0.85);
           if (state.player.c === u.c && state.player.r === u.r && state.player.invuln <= 0) {
             resetPlayerToStart('Floor crumbled beneath you! Move faster over unstable tiles.');
             break;
@@ -847,30 +851,74 @@
       }
 
       const isCracking = u.state === 'cracking';
-      const shakeX = isCracking ? Math.sin(state.time * 42) * 2.2 : 0;
-      ctx.translate(shakeX, 0);
+      const ratio = Math.max(0, Math.min(1, u.timer / 2.0));
+      const isUrgent = isCracking && u.timer <= 1.0;
+      const isCritical = isCracking && u.timer <= 0.5;
+      const shakeAmp = isCritical ? 3.5 : (isUrgent ? 2.4 : (isCracking ? 1.4 : 0));
+      const shakeX = isCracking ? Math.sin(state.time * (isCritical ? 64 : 42)) * shakeAmp : 0;
+      const shakeY = isCritical ? Math.cos(state.time * 58) * 1.4 : 0;
+      ctx.translate(shakeX, shakeY);
 
-      // Distinct cracked ochre/amber slab
-      ctx.fillStyle = isCracking ? '#c97a3a' : '#b89468';
+      // Progressive urgency fill color as deadline approaches
+      let fill = '#b89468';
+      let border = '#6e4e2d';
+      let barColor = '#ffe07d';
+      if (isCritical) {
+        const flash = 0.5 + 0.5 * Math.sin(state.time * 28);
+        fill = flash > 0.5 ? '#e03e2d' : '#b82518';
+        border = '#ffffff';
+        barColor = '#ff7979';
+      } else if (isUrgent) {
+        fill = '#d96b27';
+        border = '#ffd166';
+        barColor = '#ffbe76';
+      } else if (isCracking) {
+        fill = '#d49a3a';
+        border = '#ffe07d';
+        barColor = '#ffe07d';
+      }
+
+      ctx.fillStyle = fill;
       ctx.fillRect(u.x + 3, u.y + 3, u.w - 6, u.h - 6);
-      ctx.strokeStyle = isCracking ? '#ffe07d' : '#6e4e2d';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = isCritical ? 2.8 : 2;
       ctx.strokeRect(u.x + 3, u.y + 3, u.w - 6, u.h - 6);
 
-      // Crack lines
-      ctx.strokeStyle = isCracking ? '#2b140d' : 'rgba(60, 38, 22, 0.65)';
-      ctx.lineWidth = 1.6;
+      // Crack lines darken & thicken as tile nears collapse
+      ctx.strokeStyle = isCracking ? '#240f08' : 'rgba(60, 38, 22, 0.65)';
+      ctx.lineWidth = isCritical ? 2.4 : (isUrgent ? 2.0 : 1.5);
       ctx.beginPath();
-      ctx.moveTo(u.x + u.w * 0.2, u.y + u.h * 0.25);
+      ctx.moveTo(u.x + u.w * 0.18, u.y + u.h * 0.24);
       ctx.lineTo(cx, cy);
-      ctx.lineTo(u.x + u.w * 0.8, u.y + u.h * 0.72);
+      ctx.lineTo(u.x + u.w * 0.82, u.y + u.h * 0.74);
       ctx.moveTo(cx, cy);
-      ctx.lineTo(u.x + u.w * 0.72, u.y + u.h * 0.22);
+      ctx.lineTo(u.x + u.w * 0.74, u.y + u.h * 0.20);
+      if (isUrgent) {
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(u.x + u.w * 0.22, u.y + u.h * 0.78);
+      }
       ctx.stroke();
+
+      // Visible draining countdown bar along the top edge
+      if (isCracking) {
+        const bx = u.x + 6;
+        const by = u.y + 6;
+        const bw = u.w - 12;
+        ctx.fillStyle = 'rgba(20, 10, 6, 0.6)';
+        ctx.fillRect(bx, by, bw, 5);
+        ctx.fillStyle = barColor;
+        ctx.fillRect(bx, by, bw * ratio, 5);
+      }
       ctx.restore();
 
       if (isCracking) {
-        drawMicroLabel(`${u.timer.toFixed(1)}s`, cx, cy, 'rgba(130,30,15,0.94)', '#ffe07d');
+        drawMicroLabel(
+          `${u.timer.toFixed(1)}s`,
+          cx,
+          cy + 4,
+          isCritical ? 'rgba(180,20,15,0.96)' : 'rgba(90,34,12,0.92)',
+          isCritical ? '#ffffff' : '#ffe07d'
+        );
       } else {
         drawMicroLabel('2s', cx, u.y + u.h - tileSize * 0.13, 'rgba(92,62,32,0.88)', '#fff3d6');
       }
