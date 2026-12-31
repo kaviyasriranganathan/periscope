@@ -203,6 +203,9 @@
     sentries: [],
     motes: [],
     rings: [],
+    beamSegments: [],
+    safeTiles: new Set(),
+    beamPulseDist: 0,
     keys: { up: false, down: false, left: false, right: false },
     toastTimer: 0,
     caughtFlash: 0,
@@ -454,6 +457,7 @@
     if (state.selectedPrismIndex < 0 || state.selectedPrismIndex >= state.prisms.length) return;
     const pr = state.prisms[state.selectedPrismIndex];
     pr.angle = (pr.angle + deltaAngle + Math.PI * 2) % (Math.PI * 2);
+    tracePitchBeam(); // Update beam path immediately after rotation
     sound.playMarimba((pr.c + pr.r + 3) % PENTATONIC.length, 0.8);
     spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.62);
   }
@@ -613,6 +617,10 @@
       onChamberComplete();
     }
 
+    // Update mallet pitch beam network & traveling pulse
+    state.beamPulseDist += dt * tileSize * 4.5;
+    tracePitchBeam();
+
     hudTimeEl.textContent = formatTime(state.elapsed);
   }
 
@@ -707,12 +715,34 @@
           ctx.lineWidth = 1.5;
           ctx.strokeRect(x + 0.75, y + 0.75, tileSize - 1.5, tileSize - 1.5);
         } else {
-          // Calm, readable walkable floor
+          // Walkable floor (highlighted if illuminated as a Safe Corridor by the beam)
+          const isSafe = state.safeTiles.has(`${c},${r}`);
           ctx.fillStyle = (r + c) % 2 === 0 ? ch.floorLight : ch.floorDark;
           ctx.fillRect(x, y, tileSize, tileSize);
-          ctx.strokeStyle = 'rgba(74, 44, 24, 0.10)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x, y, tileSize, tileSize);
+
+          if (isSafe) {
+            ctx.fillStyle = 'rgba(46, 204, 154, 0.30)';
+            ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2);
+            ctx.strokeStyle = 'rgba(19, 138, 102, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+
+            // Distinct small safe diamond marker in top-left corner of the tile
+            const mx = x + 10;
+            const my = y + 10;
+            ctx.fillStyle = '#138a66';
+            ctx.beginPath();
+            ctx.moveTo(mx, my - 4);
+            ctx.lineTo(mx + 4, my);
+            ctx.lineTo(mx, my + 4);
+            ctx.lineTo(mx - 4, my);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = 'rgba(74, 44, 24, 0.10)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, tileSize, tileSize);
+          }
         }
       }
     }
@@ -1010,6 +1040,7 @@
       { label: 'SENTRY', color: '#ff5252', shape: 'tri' },
       { label: 'TRAP', color: '#ff6b35', shape: 'diamond' },
       { label: 'PRISM', color: '#6fd8f2', shape: 'diamond' },
+      { label: 'SAFE', color: '#2ecc9a', shape: 'diamond' },
       { label: 'WALL (COVER)', color: CHAMBERS[state.chamberIndex].wallTop, shape: 'square' }
     ];
     const y = Math.min(height - 18, boardY + tileSize * gridRows + 18);
@@ -1089,11 +1120,220 @@
     ctx.closePath();
   }
 
+  function rayCircleDist(ox, oy, dx, dy, maxDist, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    let disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    disc = Math.sqrt(disc);
+    const t1 = (-b - disc) * 0.5;
+    if (t1 > 6 && t1 <= maxDist) return t1;
+    return null;
+  }
+
+  function rayWallDist(ox, oy, dx, dy, maxDist, rect) {
+    let t0 = 0;
+    let t1 = maxDist;
+    const p = [-dx, dx, -dy, dy];
+    const q = [ox - rect.x, rect.x + rect.w - ox, oy - rect.y, rect.y + rect.h - oy];
+    for (let i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-8) {
+        if (q[i] < 0) return null;
+      } else {
+        const t = q[i] / p[i];
+        if (p[i] < 0) {
+          if (t > t1) return null;
+          if (t > t0) t0 = t;
+        } else {
+          if (t < t0) return null;
+          if (t < t1) t1 = t;
+        }
+      }
+    }
+    return t0 > 4 && t0 <= maxDist ? t0 : null;
+  }
+
+  function rayBoardEdgeDist(ox, oy, dx, dy, maxDist) {
+    const minX = boardX;
+    const maxX = boardX + gridCols * tileSize;
+    const minY = boardY;
+    const maxY = boardY + gridRows * tileSize;
+    let best = maxDist;
+    if (dx > 1e-6) {
+      const t = (maxX - ox) / dx;
+      if (t > 4 && t < best) best = t;
+    } else if (dx < -1e-6) {
+      const t = (minX - ox) / dx;
+      if (t > 4 && t < best) best = t;
+    }
+    if (dy > 1e-6) {
+      const t = (maxY - oy) / dy;
+      if (t > 4 && t < best) best = t;
+    } else if (dy < -1e-6) {
+      const t = (minY - oy) / dy;
+      if (t > 4 && t < best) best = t;
+    }
+    return best;
+  }
+
+  function tracePitchBeam() {
+    state.beamSegments = [];
+    state.safeTiles = new Set();
+    // Emitter launches from the first prism's column at the bottom edge of the board, aiming cleanly upward
+    const firstPrism = state.prisms[0];
+    let ox = firstPrism ? firstPrism.x : boardX + tileSize * 2.5;
+    let oy = boardY + tileSize * (gridRows - 1);
+    let angle = -Math.PI / 2;
+    let ignoreIdx = -1;
+    const maxBounces = 6;
+    const maxLen = Math.max(width, height) * 1.2;
+    const ch = CHAMBERS[state.chamberIndex];
+
+    for (let bounce = 0; bounce <= maxBounces; bounce++) {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      let closestT = rayBoardEdgeDist(ox, oy, dx, dy, maxLen);
+      let hitPrismIdx = -1;
+
+      // Check prism stalks
+      for (let i = 0; i < state.prisms.length; i++) {
+        if (i === ignoreIdx) continue;
+        const pr = state.prisms[i];
+        const t = rayCircleDist(ox, oy, dx, dy, closestT, pr.x, pr.y, tileSize * 0.30);
+        if (t !== null && t < closestT) {
+          closestT = t;
+          hitPrismIdx = i;
+        }
+      }
+
+      // Check solid walls (ignore the very bottom border wall on initial launch so the beam enters cleanly)
+      for (const w of state.walls) {
+        if (bounce === 0 && w.r === gridRows - 1) continue;
+        const t = rayWallDist(ox, oy, dx, dy, closestT, w);
+        if (t !== null && t < closestT) {
+          closestT = t;
+          hitPrismIdx = -1;
+        }
+      }
+
+      const ex = ox + dx * closestT;
+      const ey = oy + dy * closestT;
+      state.beamSegments.push({ x1: ox, y1: oy, x2: ex, y2: ey, len: closestT, bounce });
+
+      // Mark every walkable floor tile reached by this beam segment as a Safe Corridor tile
+      const step = Math.max(6, tileSize * 0.18);
+      for (let d = 0; d <= closestT; d += step) {
+        const sx = ox + dx * d;
+        const sy = oy + dy * d;
+        const tc = Math.floor((sx - boardX) / tileSize);
+        const tr = Math.floor((sy - boardY) / tileSize);
+        if (tc >= 0 && tc < gridCols && tr >= 0 && tr < gridRows) {
+          if (ch.grid[tr][tc] !== '#') {
+            state.safeTiles.add(`${tc},${tr}`);
+          }
+        }
+      }
+
+      if (hitPrismIdx >= 0) {
+        const pr = state.prisms[hitPrismIdx];
+        ox = pr.x;
+        oy = pr.y;
+        angle = pr.angle;
+        ignoreIdx = hitPrismIdx;
+      } else {
+        break;
+      }
+    }
+  }
+
+  const BOUNCE_COLORS = ['#ffe58f', '#ffb085', '#7ee6c9', '#8cd4ff', '#d6a4ff'];
+
+  function drawPitchBeam() {
+    if (!state.started || state.beamSegments.length === 0) return;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    let totalLen = 0;
+    for (const seg of state.beamSegments) {
+      totalLen += seg.len;
+      const coreColor = BOUNCE_COLORS[seg.bounce % BOUNCE_COLORS.length];
+
+      // Soft outer glow
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.28)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+
+      // Crisp color-coded inner beam core per bounce
+      ctx.strokeStyle = coreColor;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+
+      // Impact / redirection spark node at end of each segment
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath();
+      ctx.arc(seg.x2, seg.y2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Small bounce index badge on redirected segments so prism effects are clear
+      if (seg.bounce > 0) {
+        drawMicroLabel(
+          `${seg.bounce}`,
+          seg.x1 + 14,
+          seg.y1 - 14,
+          'rgba(36, 22, 15, 0.9)',
+          coreColor
+        );
+      }
+    }
+
+    // Emitter plinth dot at beam origin
+    const origin = state.beamSegments[0];
+    ctx.fillStyle = '#d9a441';
+    ctx.strokeStyle = '#2b1d16';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(origin.x1, origin.y1, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated traveling mallet pitch pulse along the beam network
+    if (totalLen > 1) {
+      let d = state.beamPulseDist % totalLen;
+      for (const seg of state.beamSegments) {
+        if (d <= seg.len) {
+          const t = d / (seg.len || 1);
+          const px = seg.x1 + (seg.x2 - seg.x1) * t;
+          const py = seg.y1 + (seg.y2 - seg.y1) * t;
+          ctx.fillStyle = 'rgba(255, 240, 179, 0.55)';
+          ctx.beginPath();
+          ctx.arc(px, py, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(px, py, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        d -= seg.len;
+      }
+    }
+    ctx.restore();
+  }
+
   function render() {
     drawBackground();
     drawTiles();
     drawHazards();
     drawStartAndExit();
+    drawPitchBeam();
     drawPrisms();
     drawSentries();
     drawPlayer();
