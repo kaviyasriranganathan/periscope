@@ -175,7 +175,9 @@
   const hudChamberEl = document.getElementById('hud-chamber');
   const hudLivesEl = document.getElementById('hud-lives');
   const hudTimeEl = document.getElementById('hud-time');
-  const hudSpottedEl = document.getElementById('hud-spotted');
+  const hudMovesEl = document.getElementById('hud-moves');
+  const hudSafeEl = document.getElementById('hud-safe');
+  const hudDampEl = document.getElementById('hud-damp');
   const questTextEl = document.getElementById('quest-text');
   const venueTierEl = document.getElementById('venue-tier');
   const venueNameEl = document.getElementById('venue-name');
@@ -203,6 +205,7 @@
     chamberIndex: 0,
     lives: 3,
     maxLives: 3,
+    moveCount: 0,
     elapsed: 0,
     spottedCount: 0,
     time: 0,
@@ -392,7 +395,16 @@
     hudChamberEl.textContent = `Chamber ${state.chamberIndex + 1} / ${CHAMBERS.length}`;
     if (hudLivesEl) hudLivesEl.textContent = `${state.lives} / ${state.maxLives}`;
     hudTimeEl.textContent = formatTime(state.elapsed);
-    hudSpottedEl.textContent = state.spottedCount;
+    if (hudMovesEl) hudMovesEl.textContent = state.moveCount;
+    if (hudSafeEl) hudSafeEl.textContent = state.safeTiles.size;
+    if (hudDampEl) {
+      if (state.dampeners.length === 0) {
+        hudDampEl.textContent = 'Off';
+      } else {
+        const activeCount = state.dampeners.filter(d => d.active).length;
+        hudDampEl.textContent = `${activeCount}/${state.dampeners.length} On`;
+      }
+    }
     venueTierEl.textContent = ch.roman;
     venueNameEl.textContent = ch.name;
 
@@ -489,6 +501,8 @@
 
     state.player.c = nc;
     state.player.r = nr;
+    state.moveCount++;
+    updateHUD();
 
     // Trigger 2-second countdown if stepping onto an intact unstable tile
     const unstable = state.unstableTiles.find(t => t.c === nc && t.r === nr && t.state === 'intact');
@@ -613,6 +627,7 @@
     state.gameOver = false;
     state.paused = false;
     state.lives = state.maxLives;
+    state.moveCount = 0;
     state.elapsed = 0;
     state.spottedCount = 0;
     state.tutorial = { selected: false, rotated: false, moved: false };
@@ -746,6 +761,11 @@
     tracePitchBeam();
 
     hudTimeEl.textContent = formatTime(state.elapsed);
+    if (hudSafeEl) hudSafeEl.textContent = state.safeTiles.size;
+    if (hudDampEl && state.dampeners.length > 0) {
+      const activeCount = state.dampeners.filter(d => d.active).length;
+      hudDampEl.textContent = `${activeCount}/${state.dampeners.length} On`;
+    }
   }
 
   function resetPlayerToStart(msg) {
