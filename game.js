@@ -169,6 +169,7 @@
   const titleOverlay = document.getElementById('title-overlay');
   const helpOverlay = document.getElementById('help-overlay');
   const winOverlay = document.getElementById('win-overlay');
+  const stageClearOverlay = document.getElementById('stage-clear-overlay');
   const gameoverOverlay = document.getElementById('gameover-overlay');
   const toastEl = document.getElementById('toast');
 
@@ -202,6 +203,7 @@
     paused: false,
     won: false,
     gameOver: false,
+    stageTransition: false,
     chamberIndex: 0,
     lives: 3,
     maxLives: 3,
@@ -590,6 +592,23 @@
   });
 
   window.addEventListener('keydown', e => {
+    if (e.code === 'Enter' || e.code === 'Space') {
+      if (!state.started) {
+        e.preventDefault();
+        startNewGame();
+        return;
+      }
+      if (state.stageTransition) {
+        e.preventDefault();
+        proceedToNextStage();
+        return;
+      }
+      if (state.won || state.gameOver) {
+        e.preventDefault();
+        startNewGame();
+        return;
+      }
+    }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
       e.preventDefault();
     }
@@ -625,6 +644,7 @@
     state.started = true;
     state.won = false;
     state.gameOver = false;
+    state.stageTransition = false;
     state.paused = false;
     state.lives = state.maxLives;
     state.moveCount = 0;
@@ -633,6 +653,7 @@
     state.tutorial = { selected: false, rotated: false, moved: false };
     titleOverlay.classList.add('hidden');
     winOverlay.classList.add('hidden');
+    if (stageClearOverlay) stageClearOverlay.classList.add('hidden');
     if (gameoverOverlay) gameoverOverlay.classList.add('hidden');
     hudTop.classList.remove('hidden');
     buildChamber(0);
@@ -642,6 +663,8 @@
 
   document.getElementById('btn-play').addEventListener('click', startNewGame);
   document.getElementById('btn-replay').addEventListener('click', startNewGame);
+  const nextStageBtn = document.getElementById('btn-next-stage');
+  if (nextStageBtn) nextStageBtn.addEventListener('click', proceedToNextStage);
   const retryBtn = document.getElementById('btn-retry');
   if (retryBtn) retryBtn.addEventListener('click', startNewGame);
 
@@ -790,15 +813,25 @@
     }
   }
 
+  function proceedToNextStage() {
+    if (!state.stageTransition) return;
+    state.stageTransition = false;
+    state.paused = false;
+    if (stageClearOverlay) stageClearOverlay.classList.add('hidden');
+    buildChamber(state.chamberIndex + 1);
+    sound.playStageClear();
+    showToast('Chamber II: Sunken Odeon — Watch the dampeners & unstable tiles!');
+  }
+
   function onChamberComplete() {
     const exit = tileCenter(state.exitTile.c, state.exitTile.r);
     spawnRing(exit.x, exit.y, '#7ee6c9', tileSize * 1.4);
 
     if (state.chamberIndex < CHAMBERS.length - 1) {
       sound.playStageClear();
-      showToast('Chamber I Clear! Entering Chamber II: Sunken Odeon');
-      state.transitionTimer = 0.8;
-      setTimeout(() => buildChamber(state.chamberIndex + 1), 380);
+      state.stageTransition = true;
+      state.paused = true;
+      if (stageClearOverlay) stageClearOverlay.classList.remove('hidden');
     } else {
       sound.playVictory();
       state.won = true;

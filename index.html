@@ -70,7 +70,7 @@
           <span>·</span>
           <span><strong>Reach the Exit Arch</strong></span>
         </div>
-        <button id="btn-play" class="primary-btn">Enter Chamber I</button>
+        <button id="btn-play" class="primary-btn">Enter Chamber I (Enter)</button>
       </div>
     </div>
 
@@ -90,13 +90,26 @@
       </div>
     </div>
 
+    <!-- Stage Transition Overlay (Chamber I → II) -->
+    <div id="stage-clear-overlay" class="overlay hidden">
+      <div class="title-card">
+        <div class="title-emblem" style="color:#7ee6c9">◇</div>
+        <h1>Chamber I Clear!</h1>
+        <p class="subtitle">Next up: <strong>Sunken Odeon</strong> — watch for pulsing acoustic dampeners, faster sentries, traps, and 2-second unstable tiles.</p>
+        <div class="title-controls">
+          <span>Press <strong>Enter</strong> or click below to continue</span>
+        </div>
+        <button id="btn-next-stage" class="primary-btn">Enter Chamber II</button>
+      </div>
+    </div>
+
     <!-- Game Over Overlay -->
     <div id="gameover-overlay" class="overlay hidden">
       <div class="title-card">
         <div class="title-emblem" style="color:#ff7979">✖</div>
         <h1>Out of Lives</h1>
         <p class="subtitle">The amphitheater sentries and hazards caught you. Watch their patrol routes and try again.</p>
-        <button id="btn-retry" class="primary-btn">Try Again</button>
+        <button id="btn-retry" class="primary-btn">Try Again (Enter)</button>
       </div>
     </div>
 
@@ -111,7 +124,7 @@
           <span>·</span>
           <span>Times Spotted: <strong id="win-spotted">0</strong></span>
         </div>
-        <button id="btn-replay" class="primary-btn">Play Again</button>
+        <button id="btn-replay" class="primary-btn">Start New Run (Enter)</button>
       </div>
     </div>
   </div>
