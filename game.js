@@ -140,15 +140,16 @@
       // - 5 prism stalks ('P') for multi-bounce routing
       // - 4 faster patrolling sentries
       // - 6 dangerous floor hazard tiles ('H')
+      // - 4 unstable crumbling tiles ('U') with 2-second countdown
       grid: [
         '################',
-        '#S..#..H..P...E#',
+        '#S..#..H..P.U.E#',
         '#.#.#..#..#.#..#',
         '#.#.P..H..#.#..#',
         '#.#.#..#..P.H..#',
-        '#...#..P..#.#..#',
-        '#.H.#..#..#.P..#',
-        '#...H..#..H....#',
+        '#.U.#..P..#.#..#',
+        '#.H.#..#.U#.P..#',
+        '#...H..#..H..U.#',
         '################'
       ],
       sentries: [
@@ -207,6 +208,7 @@
     prisms: [],
     selectedPrismIndex: -1,
     hazards: [],
+    unstableTiles: [],
     sentries: [],
     motes: [],
     rings: [],
@@ -248,6 +250,7 @@
     state.prisms = [];
     state.selectedPrismIndex = -1;
     state.hazards = [];
+    state.unstableTiles = [];
 
     for (let r = 0; r < gridRows; r++) {
       for (let c = 0; c < gridCols; c++) {
@@ -281,6 +284,16 @@
             w: tileSize,
             h: tileSize,
             phase: (c * 0.9 + r * 1.1) % (Math.PI * 2)
+          });
+        } else if (sym === 'U') {
+          state.unstableTiles.push({
+            c, r,
+            x: boardX + c * tileSize,
+            y: boardY + r * tileSize,
+            w: tileSize,
+            h: tileSize,
+            state: 'intact', // 'intact' | 'cracking' | 'crumbled'
+            timer: 2.0
           });
         }
       }
@@ -451,8 +464,21 @@
     // Prevent moving through walls
     if (CHAMBERS[state.chamberIndex].grid[nr][nc] === '#') return;
 
+    // Prevent moving onto crumbled tiles
+    const crumbled = state.unstableTiles.find(t => t.c === nc && t.r === nr && t.state === 'crumbled');
+    if (crumbled) return;
+
     state.player.c = nc;
     state.player.r = nr;
+
+    // Trigger 2-second countdown if stepping onto an intact unstable tile
+    const unstable = state.unstableTiles.find(t => t.c === nc && t.r === nr && t.state === 'intact');
+    if (unstable) {
+      unstable.state = 'cracking';
+      unstable.timer = 2.0;
+      sound.playMarimba(0, 0.75);
+      showToast('Unstable tile! Keep moving — crumbles in 2s!');
+    }
     if (!state.tutorial.moved) {
       state.tutorial.moved = true;
       updateHUD();
@@ -619,6 +645,22 @@
 
     state.player.invuln = Math.max(0, state.player.invuln - dt);
 
+    // Update unstable crumbling floor tiles (2-second countdown)
+    for (const u of state.unstableTiles) {
+      if (u.state === 'cracking') {
+        u.timer -= dt;
+        if (u.timer <= 0) {
+          u.timer = 0;
+          u.state = 'crumbled';
+          spawnRing(u.x + u.w * 0.5, u.y + u.h * 0.5, '#c46c3b', tileSize * 0.8);
+          if (state.player.c === u.c && state.player.r === u.r && state.player.invuln <= 0) {
+            resetPlayerToStart('Floor crumbled beneath you! Move faster over unstable tiles.');
+            break;
+          }
+        }
+      }
+    }
+
     // Sentries patrol & line-of-sight detection
     for (const s of state.sentries) {
       const wp = s.waypoints[s.wpIndex];
@@ -781,6 +823,56 @@
             ctx.strokeRect(x, y, tileSize, tileSize);
           }
         }
+      }
+    }
+  }
+
+  function drawUnstableTiles() {
+    for (const u of state.unstableTiles) {
+      const cx = u.x + u.w * 0.5;
+      const cy = u.y + u.h * 0.5;
+      ctx.save();
+      if (u.state === 'crumbled') {
+        // Collapsed dark pit
+        ctx.fillStyle = '#140c0a';
+        ctx.fillRect(u.x + 2, u.y + 2, u.w - 4, u.h - 4);
+        ctx.strokeStyle = 'rgba(200, 109, 74, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(u.x + 5, u.y + 5, u.w - 10, u.h - 10);
+        ctx.setLineDash([]);
+        ctx.restore();
+        drawMicroLabel('PIT', cx, cy, 'rgba(20,12,10,0.9)', '#d9a441');
+        continue;
+      }
+
+      const isCracking = u.state === 'cracking';
+      const shakeX = isCracking ? Math.sin(state.time * 42) * 2.2 : 0;
+      ctx.translate(shakeX, 0);
+
+      // Distinct cracked ochre/amber slab
+      ctx.fillStyle = isCracking ? '#c97a3a' : '#b89468';
+      ctx.fillRect(u.x + 3, u.y + 3, u.w - 6, u.h - 6);
+      ctx.strokeStyle = isCracking ? '#ffe07d' : '#6e4e2d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(u.x + 3, u.y + 3, u.w - 6, u.h - 6);
+
+      // Crack lines
+      ctx.strokeStyle = isCracking ? '#2b140d' : 'rgba(60, 38, 22, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(u.x + u.w * 0.2, u.y + u.h * 0.25);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(u.x + u.w * 0.8, u.y + u.h * 0.72);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(u.x + u.w * 0.72, u.y + u.h * 0.22);
+      ctx.stroke();
+      ctx.restore();
+
+      if (isCracking) {
+        drawMicroLabel(`${u.timer.toFixed(1)}s`, cx, cy, 'rgba(130,30,15,0.94)', '#ffe07d');
+      } else {
+        drawMicroLabel('2s', cx, u.y + u.h - tileSize * 0.13, 'rgba(92,62,32,0.88)', '#fff3d6');
       }
     }
   }
@@ -1368,6 +1460,7 @@
   function render() {
     drawBackground();
     drawTiles();
+    drawUnstableTiles();
     drawHazards();
     drawStartAndExit();
     drawPitchBeam();
