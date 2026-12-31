@@ -88,59 +88,40 @@
     }
   }
 
-  // ---------- Two Handcrafted Amphitheater Chambers ----------
-  // Coordinates are normalized (0..1) inside the playable arena box so layouts scale cleanly.
+  // ---------- Tile-Grid Chambers (16 x 9, fits on screen with no scrolling) ----------
+  // Legend:
+  //   '#' = Wall (solid, blocks movement & sentry vision)
+  //   '.' = Walkable floor
+  //   'S' = Player start
+  //   'E' = Exit arch
+  //   'P' = Prism stalk
+  //   'H' = Hazard tile (pulsing ember/spike grate)
   const CHAMBERS = [
     {
       name: 'Terrace Court',
       roman: 'I',
       skyTop: '#3c2921',
       skyMid: '#7d4c35',
-      stageTop: '#e7cfa8',
-      stageBot: '#c79b6f',
-      terrace: '#b56747',
-      terraceShade: '#8c482f',
+      floorLight: '#ebd6b3',
+      floorDark: '#dfc397',
+      wallTop: '#b56747',
+      wallSide: '#7f3f29',
       accent: '#f2cb72',
-      start: { x: 0.08, y: 0.78 },
-      exit: { x: 0.91, y: 0.22 },
-      pillars: [
-        { x: 0.24, y: 0.62, w: 0.07, h: 0.22 },
-        { x: 0.44, y: 0.24, w: 0.08, h: 0.24 },
-        { x: 0.64, y: 0.56, w: 0.07, h: 0.24 },
-        { x: 0.76, y: 0.22, w: 0.06, h: 0.20 }
-      ],
-      prisms: [
-        { x: 0.36, y: 0.70, angle: -0.65 },
-        { x: 0.58, y: 0.34, angle: 0.42 }
+      grid: [
+        '################',
+        '#S..#....P....E#',
+        '#...#..#...H...#',
+        '#..P...#...#...#',
+        '#..#...H...#...#',
+        '#..#...#...P...#',
+        '#......#...#...#',
+        '#..H...P.......#',
+        '################'
       ],
       sentries: [
-        {
-          speed: 0.14,
-          range: 0.21,
-          fov: 0.72,
-          waypoints: [
-            { x: 0.34, y: 0.24 },
-            { x: 0.34, y: 0.78 }
-          ]
-        },
-        {
-          speed: 0.15,
-          range: 0.22,
-          fov: 0.72,
-          waypoints: [
-            { x: 0.54, y: 0.76 },
-            { x: 0.54, y: 0.22 }
-          ]
-        },
-        {
-          speed: 0.13,
-          range: 0.20,
-          fov: 0.70,
-          waypoints: [
-            { x: 0.75, y: 0.72 },
-            { x: 0.86, y: 0.46 }
-          ]
-        }
+        { waypoints: [[5, 2], [5, 6]], speed: 2.0, range: 3.6, fov: 0.78 },
+        { waypoints: [[9, 6], [9, 2]], speed: 2.1, range: 3.6, fov: 0.78 },
+        { waypoints: [[12, 3], [14, 6]], speed: 1.9, range: 3.4, fov: 0.75 }
       ]
     },
     {
@@ -148,61 +129,27 @@
       roman: 'II',
       skyTop: '#1f293c',
       skyMid: '#475a7d',
-      stageTop: '#dfd9cc',
-      stageBot: '#b3a594',
-      terrace: '#7b5856',
-      terraceShade: '#563b3c',
+      floorLight: '#e3ddd1',
+      floorDark: '#d1c8b8',
+      wallTop: '#7b5856',
+      wallSide: '#513738',
       accent: '#8cd4ff',
-      start: { x: 0.08, y: 0.24 },
-      exit: { x: 0.91, y: 0.78 },
-      pillars: [
-        { x: 0.22, y: 0.18, w: 0.06, h: 0.22 },
-        { x: 0.34, y: 0.58, w: 0.08, h: 0.20 },
-        { x: 0.50, y: 0.36, w: 0.09, h: 0.22 },
-        { x: 0.68, y: 0.18, w: 0.07, h: 0.24 },
-        { x: 0.76, y: 0.60, w: 0.07, h: 0.20 }
-      ],
-      prisms: [
-        { x: 0.28, y: 0.42, angle: 0.55 },
-        { x: 0.64, y: 0.58, angle: -0.58 }
+      grid: [
+        '################',
+        '#S...#...H....E#',
+        '#.#..#..P#..#..#',
+        '#.#..P...#..#..#',
+        '#.#..#...#..H..#',
+        '#....#...#..#..#',
+        '#..H...P.#..P..#',
+        '#..#.....H.....#',
+        '################'
       ],
       sentries: [
-        {
-          speed: 0.16,
-          range: 0.21,
-          fov: 0.74,
-          waypoints: [
-            { x: 0.24, y: 0.80 },
-            { x: 0.24, y: 0.48 }
-          ]
-        },
-        {
-          speed: 0.17,
-          range: 0.22,
-          fov: 0.74,
-          waypoints: [
-            { x: 0.42, y: 0.22 },
-            { x: 0.42, y: 0.80 }
-          ]
-        },
-        {
-          speed: 0.16,
-          range: 0.22,
-          fov: 0.72,
-          waypoints: [
-            { x: 0.62, y: 0.80 },
-            { x: 0.62, y: 0.20 }
-          ]
-        },
-        {
-          speed: 0.15,
-          range: 0.20,
-          fov: 0.72,
-          waypoints: [
-            { x: 0.84, y: 0.24 },
-            { x: 0.84, y: 0.62 }
-          ]
-        }
+        { waypoints: [[3, 5], [3, 1]], speed: 2.2, range: 3.6, fov: 0.80 },
+        { waypoints: [[7, 1], [7, 6]], speed: 2.3, range: 3.7, fov: 0.78 },
+        { waypoints: [[10, 6], [10, 2]], speed: 2.2, range: 3.6, fov: 0.78 },
+        { waypoints: [[13, 2], [13, 6]], speed: 2.1, range: 3.5, fov: 0.75 }
       ]
     }
   ];
@@ -231,6 +178,12 @@
   let height = 720;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+  let gridCols = 16;
+  let gridRows = 9;
+  let tileSize = 64;
+  let boardX = 0;
+  let boardY = 0;
+
   const state = {
     started: false,
     paused: false,
@@ -241,10 +194,12 @@
     time: 0,
     aimAngle: -Math.PI / 2,
     player: { x: 0, y: 0, r: 14, invuln: 0, target: null },
-    sentries: [],
-    pillars: [],
+    startTile: { c: 1, r: 1 },
+    exitTile: { c: 14, r: 1 },
+    walls: [],
     prisms: [],
-    marimbaKeys: [],
+    hazards: [],
+    sentries: [],
     motes: [],
     rings: [],
     keys: { up: false, down: false, left: false, right: false },
@@ -253,50 +208,81 @@
     transitionTimer: 0
   };
 
-  // ---------- Arena Bounds ----------
-  function getArena() {
-    const padX = Math.max(28, width * 0.05);
-    const topY = 82;
-    const botPad = 36;
+  function tileCenter(c, r) {
     return {
-      x: padX,
-      y: topY,
-      w: width - padX * 2,
-      h: height - topY - botPad
+      x: boardX + (c + 0.5) * tileSize,
+      y: boardY + (r + 0.5) * tileSize
     };
   }
 
-  function normToWorld(nx, ny) {
-    const a = getArena();
-    return { x: a.x + nx * a.w, y: a.y + ny * a.h };
+  function computeLayout() {
+    const ch = CHAMBERS[state.chamberIndex];
+    gridRows = ch.grid.length;
+    gridCols = ch.grid[0].length;
+    const availW = Math.max(320, width - 48);
+    const availH = Math.max(240, height - 120);
+    tileSize = Math.floor(Math.min(availW / gridCols, availH / gridRows));
+    boardX = Math.floor((width - tileSize * gridCols) * 0.5);
+    boardY = Math.floor(78 + (height - 78 - tileSize * gridRows) * 0.5);
+    state.player.r = Math.max(9, tileSize * 0.28);
   }
 
-  function buildChamber(index) {
+  function buildChamber(index, keepPlayerPos = false) {
     state.chamberIndex = index;
     const ch = CHAMBERS[index];
-    const a = getArena();
+    computeLayout();
 
-    const start = normToWorld(ch.start.x, ch.start.y);
-    state.player.x = start.x;
-    state.player.y = start.y;
-    state.player.target = null;
-    state.player.invuln = 1.0;
+    state.walls = [];
+    state.prisms = [];
+    state.hazards = [];
 
-    state.pillars = ch.pillars.map(p => ({
-      x: a.x + p.x * a.w,
-      y: a.y + p.y * a.h,
-      w: p.w * a.w,
-      h: p.h * a.h
-    }));
+    for (let r = 0; r < gridRows; r++) {
+      for (let c = 0; c < gridCols; c++) {
+        const sym = ch.grid[r][c];
+        const center = tileCenter(c, r);
+        if (sym === '#') {
+          state.walls.push({
+            c, r,
+            x: boardX + c * tileSize,
+            y: boardY + r * tileSize,
+            w: tileSize,
+            h: tileSize
+          });
+        } else if (sym === 'S') {
+          state.startTile = { c, r };
+        } else if (sym === 'E') {
+          state.exitTile = { c, r };
+        } else if (sym === 'P') {
+          state.prisms.push({
+            c, r,
+            x: center.x,
+            y: center.y,
+            angle: (c + r) * 0.7,
+            chimeCd: 0
+          });
+        } else if (sym === 'H') {
+          state.hazards.push({
+            c, r,
+            x: boardX + c * tileSize,
+            y: boardY + r * tileSize,
+            w: tileSize,
+            h: tileSize,
+            phase: (c * 0.9 + r * 1.1) % (Math.PI * 2)
+          });
+        }
+      }
+    }
 
-    state.prisms = ch.prisms.map(pr => ({
-      x: a.x + pr.x * a.w,
-      y: a.y + pr.y * a.h,
-      angle: pr.angle
-    }));
+    if (!keepPlayerPos) {
+      const start = tileCenter(state.startTile.c, state.startTile.r);
+      state.player.x = start.x;
+      state.player.y = start.y;
+      state.player.target = null;
+      state.player.invuln = 1.0;
+    }
 
     state.sentries = ch.sentries.map((s, i) => {
-      const wps = s.waypoints.map(wp => normToWorld(wp.x, wp.y));
+      const wps = s.waypoints.map(([c, r]) => tileCenter(c, r));
       const p0 = wps[0];
       const p1 = wps[1];
       return {
@@ -306,40 +292,25 @@
         angle: Math.atan2(p1.y - p0.y, p1.x - p0.x),
         wpIndex: 1,
         waypoints: wps,
-        speed: s.speed * Math.min(a.w, a.h),
-        range: s.range * Math.min(a.w, a.h),
+        speed: s.speed * tileSize,
+        range: s.range * tileSize,
         fov: s.fov
       };
     });
-
-    // Decorative & musical marimba key strip along the bottom edge of the stage
-    state.marimbaKeys = [];
-    const keyCount = 8;
-    for (let i = 0; i < keyCount; i++) {
-      const t = (i + 0.5) / keyCount;
-      state.marimbaKeys.push({
-        x: a.x + t * a.w,
-        y: a.y + a.h - 14,
-        w: Math.max(36, (a.w / keyCount) * 0.62),
-        h: 12,
-        noteIndex: i,
-        energy: 0
-      });
-    }
 
     updateHUD();
   }
 
   function seedMotes() {
     state.motes = [];
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 28; i++) {
       state.motes.push({
         x: Math.random() * width,
         y: Math.random() * height,
         r: 1 + Math.random() * 2,
         vx: (Math.random() - 0.5) * 10,
-        vy: -5 - Math.random() * 10,
-        alpha: 0.16 + Math.random() * 0.3
+        vy: -5 - Math.random() * 9,
+        alpha: 0.14 + Math.random() * 0.28
       });
     }
   }
@@ -351,7 +322,7 @@
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    buildChamber(state.chamberIndex);
+    buildChamber(state.chamberIndex, false);
     if (state.motes.length === 0) seedMotes();
   }
 
@@ -396,7 +367,6 @@
   }
 
   function segmentIntersectsRect(x1, y1, x2, y2, rect) {
-    // Liang-Barsky clipping
     const dx = x2 - x1;
     const dy = y2 - y1;
     let t0 = 0;
@@ -421,8 +391,8 @@
   }
 
   function hasLineOfSight(x1, y1, x2, y2) {
-    for (const p of state.pillars) {
-      if (segmentIntersectsRect(x1, y1, x2, y2, p)) return false;
+    for (const w of state.walls) {
+      if (segmentIntersectsRect(x1, y1, x2, y2, w)) return false;
     }
     return true;
   }
@@ -438,9 +408,7 @@
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    const periX = width * 0.5;
-    const periY = height - 18;
-    state.aimAngle = Math.atan2(my - periY, mx - periX);
+    state.aimAngle = Math.atan2(my - (height - 14), mx - width * 0.5);
   });
 
   canvas.addEventListener('pointerdown', e => {
@@ -448,7 +416,7 @@
     sound.unlock();
     const rect = canvas.getBoundingClientRect();
     state.player.target = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    spawnRing(state.player.target.x, state.player.target.y, '#ffe07d', 22);
+    spawnRing(state.player.target.x, state.player.target.y, '#ffe07d', tileSize * 0.4);
   });
 
   window.addEventListener('keydown', e => {
@@ -495,7 +463,7 @@
     hudTop.classList.remove('hidden');
     buildChamber(0);
     sound.playStageClear();
-    showToast('Chamber I: Watch the sentries and reach the Exit Arch!');
+    showToast('Chamber I: Avoid sentries & hazards, reach the Exit Arch!');
   }
 
   document.getElementById('btn-play').addEventListener('click', startNewGame);
@@ -510,7 +478,6 @@
     }
     state.caughtFlash = Math.max(0, state.caughtFlash - dt * 2.5);
 
-    // Motes
     for (const m of state.motes) {
       m.x += m.vx * dt;
       m.y += m.vy * dt;
@@ -519,7 +486,6 @@
       if (m.x > width + 10) m.x = -10;
     }
 
-    // Rings
     for (let i = state.rings.length - 1; i >= 0; i--) {
       const r = state.rings[i];
       r.life -= dt * 1.9;
@@ -536,7 +502,7 @@
     }
 
     // Player movement
-    const speed = 225;
+    const speed = tileSize * 3.4;
     let mx = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
     let my = (state.keys.down ? 1 : 0) - (state.keys.up ? 1 : 0);
 
@@ -549,7 +515,7 @@
       const dx = state.player.target.x - state.player.x;
       const dy = state.player.target.y - state.player.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > 6) {
+      if (dist > 5) {
         state.player.x += (dx / dist) * speed * dt;
         state.player.y += (dy / dist) * speed * dt;
       } else {
@@ -557,33 +523,43 @@
       }
     }
 
-    // Clamp to arena
-    const a = getArena();
-    state.player.x = Math.max(a.x + state.player.r, Math.min(a.x + a.w - state.player.r, state.player.x));
-    state.player.y = Math.max(a.y + state.player.r, Math.min(a.y + a.h - state.player.r, state.player.y));
-
-    // Resolve pillar collisions
-    for (const p of state.pillars) {
-      const res = resolveCircleRect(state.player.x, state.player.y, state.player.r, p);
+    // Resolve wall collisions
+    for (const w of state.walls) {
+      const res = resolveCircleRect(state.player.x, state.player.y, state.player.r, w);
       state.player.x = res.x;
       state.player.y = res.y;
     }
 
     state.player.invuln = Math.max(0, state.player.invuln - dt);
 
-    // Subtle marimba feedback when passing near prisms
+    // Prism chimes when brushing past
     for (const pr of state.prisms) {
-      if (Math.hypot(state.player.x - pr.x, state.player.y - pr.y) < 34) {
-        pr.angle += dt * 0.6;
+      pr.angle += dt * 0.45;
+      pr.chimeCd = Math.max(0, pr.chimeCd - dt);
+      if (pr.chimeCd <= 0 && Math.hypot(state.player.x - pr.x, state.player.y - pr.y) < tileSize * 0.48) {
+        pr.chimeCd = 1.2;
+        sound.playMarimba((pr.c + pr.r) % PENTATONIC.length, 0.85);
+        spawnRing(pr.x, pr.y, '#9cf3dc', tileSize * 0.65);
       }
     }
 
-    // Decay marimba keys
-    for (const k of state.marimbaKeys) {
-      k.energy = Math.max(0, k.energy - dt * 2.5);
+    // Hazards check (always active ember/spike grate)
+    if (state.player.invuln <= 0) {
+      for (const h of state.hazards) {
+        const pad = tileSize * 0.22;
+        if (
+          state.player.x > h.x + pad &&
+          state.player.x < h.x + h.w - pad &&
+          state.player.y > h.y + pad &&
+          state.player.y < h.y + h.h - pad
+        ) {
+          resetPlayerToStart('Stepped on a hazard grate! Find a safe route around.');
+          break;
+        }
+      }
     }
 
-    // Update sentries & check detection
+    // Sentries patrol & line-of-sight detection
     for (const s of state.sentries) {
       const wp = s.waypoints[s.wpIndex];
       const dx = wp.x - s.x;
@@ -595,8 +571,7 @@
         s.x += (dx / dist) * s.speed * dt;
         s.y += (dy / dist) * s.speed * dt;
         const targetAng = Math.atan2(dy, dx);
-        const diff = normalizeAngle(targetAng - s.angle);
-        s.angle += diff * Math.min(1, dt * 6);
+        s.angle += normalizeAngle(targetAng - s.angle) * Math.min(1, dt * 6);
       }
 
       if (state.player.invuln <= 0) {
@@ -604,50 +579,47 @@
         const py = state.player.y - s.y;
         const pDist = Math.hypot(px, py);
         if (pDist < s.range) {
-          const angToPlayer = Math.atan2(py, px);
-          const angDiff = Math.abs(normalizeAngle(angToPlayer - s.angle));
+          const angDiff = Math.abs(normalizeAngle(Math.atan2(py, px) - s.angle));
           if (angDiff < s.fov * 0.5 && hasLineOfSight(s.x, s.y, state.player.x, state.player.y)) {
-            onSpotted();
+            resetPlayerToStart('Spotted by a sentry! Hide behind wall tiles.');
+            break;
           }
         }
       }
     }
 
-    // Check Exit Arch
-    const ch = CHAMBERS[state.chamberIndex];
-    const exit = normToWorld(ch.exit.x, ch.exit.y);
-    if (Math.hypot(state.player.x - exit.x, state.player.y - exit.y) < 38) {
+    // Exit check
+    const exit = tileCenter(state.exitTile.c, state.exitTile.r);
+    if (Math.hypot(state.player.x - exit.x, state.player.y - exit.y) < tileSize * 0.48) {
       onChamberComplete();
     }
 
     hudTimeEl.textContent = formatTime(state.elapsed);
   }
 
-  function onSpotted() {
+  function resetPlayerToStart(msg) {
     sound.playAlert();
     state.spottedCount++;
     state.caughtFlash = 1.0;
-    const ch = CHAMBERS[state.chamberIndex];
-    const start = normToWorld(ch.start.x, ch.start.y);
-    spawnRing(state.player.x, state.player.y, '#ff6b6b', 64);
+    spawnRing(state.player.x, state.player.y, '#ff6b6b', tileSize * 0.9);
+    const start = tileCenter(state.startTile.c, state.startTile.r);
     state.player.x = start.x;
     state.player.y = start.y;
     state.player.target = null;
-    state.player.invuln = 1.2;
-    showToast('Spotted by a sentry! Use pillars for cover.');
+    state.player.invuln = 1.1;
+    showToast(msg);
     updateHUD();
   }
 
   function onChamberComplete() {
-    const ch = CHAMBERS[state.chamberIndex];
-    const exit = normToWorld(ch.exit.x, ch.exit.y);
-    spawnRing(exit.x, exit.y, '#7ee6c9', 96);
+    const exit = tileCenter(state.exitTile.c, state.exitTile.r);
+    spawnRing(exit.x, exit.y, '#7ee6c9', tileSize * 1.4);
 
     if (state.chamberIndex < CHAMBERS.length - 1) {
       sound.playStageClear();
       showToast('Chamber I Clear! Entering Chamber II: Sunken Odeon');
-      state.transitionTimer = 0.85;
-      setTimeout(() => buildChamber(state.chamberIndex + 1), 400);
+      state.transitionTimer = 0.8;
+      setTimeout(() => buildChamber(state.chamberIndex + 1), 380);
     } else {
       sound.playVictory();
       state.won = true;
@@ -660,8 +632,6 @@
   // ---------- Rendering ----------
   function drawBackground() {
     const ch = CHAMBERS[state.chamberIndex];
-    const a = getArena();
-
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
     bgGrad.addColorStop(0, ch.skyTop);
     bgGrad.addColorStop(0.5, ch.skyMid);
@@ -669,108 +639,111 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Arena floor
-    const floorGrad = ctx.createRadialGradient(
-      a.x + a.w * 0.5, a.y + a.h * 0.5, 40,
-      a.x + a.w * 0.5, a.y + a.h * 0.5, Math.max(a.w, a.h) * 0.7
-    );
-    floorGrad.addColorStop(0, ch.stageTop);
-    floorGrad.addColorStop(1, ch.stageBot);
-    ctx.fillStyle = floorGrad;
-    roundRect(ctx, a.x, a.y, a.w, a.h, 24);
-    ctx.fill();
-
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = ch.terraceShade;
-    roundRect(ctx, a.x, a.y, a.w, a.h, 24);
-    ctx.stroke();
-
-    // Subtle acoustic rings
-    ctx.strokeStyle = 'rgba(74, 44, 24, 0.12)';
-    ctx.lineWidth = 2;
-    for (let i = 1; i <= 3; i++) {
-      ctx.beginPath();
-      ctx.ellipse(a.x + a.w * 0.5, a.y + a.h * 0.5, a.w * 0.14 * i, a.h * 0.15 * i, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-
-  function drawPeriscopeBeam() {
-    const originX = width * 0.5;
-    const originY = height - 18;
-    const endX = originX + Math.cos(state.aimAngle) * Math.max(width, height);
-    const endY = originY + Math.sin(state.aimAngle) * Math.max(width, height);
-
+    // Subtle sunlit periscope beam sweeping behind/over the board
+    const ox = width * 0.5;
+    const oy = height - 12;
     ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.strokeStyle = '#ffd166';
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = '#ffe07d';
     ctx.lineWidth = 14;
     ctx.beginPath();
-    ctx.moveTo(originX, originY);
-    ctx.lineTo(endX, endY);
-    ctx.stroke();
-
-    ctx.globalAlpha = 0.42;
-    ctx.strokeStyle = '#fff0b3';
-    ctx.lineWidth = 3;
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(ox + Math.cos(state.aimAngle) * width, oy + Math.sin(state.aimAngle) * width);
     ctx.stroke();
     ctx.restore();
   }
 
-  function drawMarimbaStrip() {
-    for (const k of state.marimbaKeys) {
-      ctx.fillStyle = k.energy > 0.1 ? '#f7d27c' : '#7c3827';
-      roundRect(ctx, k.x - k.w * 0.5, k.y - k.h * 0.5, k.w, k.h, 4);
+  function drawTiles() {
+    const ch = CHAMBERS[state.chamberIndex];
+    for (let r = 0; r < gridRows; r++) {
+      for (let c = 0; c < gridCols; c++) {
+        const x = boardX + c * tileSize;
+        const y = boardY + r * tileSize;
+        const sym = ch.grid[r][c];
+        if (sym === '#') {
+          // Raised stone wall tile
+          ctx.fillStyle = ch.wallSide;
+          ctx.fillRect(x, y, tileSize, tileSize);
+          ctx.fillStyle = ch.wallTop;
+          ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 7);
+          ctx.strokeStyle = 'rgba(255, 240, 210, 0.12)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 7);
+        } else {
+          // Walkable floor tile
+          ctx.fillStyle = (r + c) % 2 === 0 ? ch.floorLight : ch.floorDark;
+          ctx.fillRect(x, y, tileSize, tileSize);
+          ctx.strokeStyle = 'rgba(74, 44, 24, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, tileSize, tileSize);
+        }
+      }
+    }
+  }
+
+  function drawHazards() {
+    for (const h of state.hazards) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * 4 + h.phase);
+      const pad = tileSize * 0.14;
+      ctx.save();
+      ctx.fillStyle = '#3b1d17';
+      roundRect(ctx, h.x + pad, h.y + pad, h.w - pad * 2, h.h - pad * 2, 8);
       ctx.fill();
-      ctx.fillStyle = '#f2cb72';
+
+      ctx.fillStyle = `rgba(235, 94, 52, ${0.55 + pulse * 0.4})`;
+      const inner = tileSize * 0.28;
+      roundRect(ctx, h.x + inner, h.y + inner, h.w - inner * 2, h.h - inner * 2, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(k.x - k.w * 0.3, k.y, 1.8, 0, Math.PI * 2);
-      ctx.arc(k.x + k.w * 0.3, k.y, 1.8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(h.x + inner + 4, h.y + inner + 4);
+      ctx.lineTo(h.x + h.w - inner - 4, h.y + h.h - inner - 4);
+      ctx.moveTo(h.x + h.w - inner - 4, h.y + inner + 4);
+      ctx.lineTo(h.x + inner + 4, h.y + h.h - inner - 4);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
   function drawStartAndExit() {
-    const ch = CHAMBERS[state.chamberIndex];
-    const start = normToWorld(ch.start.x, ch.start.y);
-    const exit = normToWorld(ch.exit.x, ch.exit.y);
+    const start = tileCenter(state.startTile.c, state.startTile.r);
+    const exit = tileCenter(state.exitTile.c, state.exitTile.r);
 
     // Start marker
     ctx.save();
-    ctx.fillStyle = 'rgba(74, 44, 24, 0.22)';
+    ctx.fillStyle = 'rgba(74, 44, 24, 0.20)';
     ctx.beginPath();
-    ctx.arc(start.x, start.y, 26, 0, Math.PI * 2);
+    ctx.arc(start.x, start.y, tileSize * 0.36, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = '700 10px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(56, 34, 20, 0.75)';
+    ctx.font = `700 ${Math.max(9, Math.floor(tileSize * 0.16))}px system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(56, 34, 20, 0.8)';
     ctx.textAlign = 'center';
-    ctx.fillText('START', start.x, start.y + 40);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('START', start.x, start.y);
     ctx.restore();
 
     // Glowing Exit Arch
     const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.5);
     ctx.save();
     ctx.translate(exit.x, exit.y);
-    ctx.fillStyle = `rgba(62, 189, 152, ${0.22 + pulse * 0.18})`;
+    ctx.fillStyle = `rgba(62, 189, 152, ${0.24 + pulse * 0.2})`;
     ctx.beginPath();
-    ctx.arc(0, 0, 36 + pulse * 8, 0, Math.PI * 2);
+    ctx.arc(0, 0, tileSize * 0.44 + pulse * 4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = '#3ebd98';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.arc(0, 0, tileSize * 0.34, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#d9fff3';
-    ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.font = '800 11px system-ui, sans-serif';
-    ctx.fillStyle = '#1e4a3d';
+    ctx.font = `800 ${Math.max(9, Math.floor(tileSize * 0.18))}px system-ui, sans-serif`;
+    ctx.fillStyle = '#144436';
     ctx.textAlign = 'center';
-    ctx.fillText('EXIT', 0, 42);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('EXIT', 0, 0);
     ctx.restore();
   }
 
@@ -779,14 +752,15 @@
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.rotate(pr.angle);
-      ctx.fillStyle = 'rgba(233, 247, 255, 0.85)';
-      ctx.strokeStyle = '#3e6e7d';
+      const sz = tileSize * 0.24;
+      ctx.fillStyle = 'rgba(220, 248, 255, 0.9)';
+      ctx.strokeStyle = '#347182';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(0, -10);
-      ctx.lineTo(-14, 0);
-      ctx.lineTo(0, 10);
+      ctx.moveTo(sz, 0);
+      ctx.lineTo(0, -sz * 0.75);
+      ctx.lineTo(-sz, 0);
+      ctx.lineTo(0, sz * 0.75);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -794,27 +768,8 @@
     }
   }
 
-  function drawPillars() {
-    const ch = CHAMBERS[state.chamberIndex];
-    for (const p of state.pillars) {
-      // Shadow
-      ctx.fillStyle = 'rgba(30, 16, 10, 0.28)';
-      roundRect(ctx, p.x + 6, p.y + 8, p.w, p.h, 12);
-      ctx.fill();
-      // Stone pillar body
-      ctx.fillStyle = ch.terraceShade;
-      roundRect(ctx, p.x, p.y, p.w, p.h, 12);
-      ctx.fill();
-      // Sunlit top cap
-      ctx.fillStyle = ch.terrace;
-      roundRect(ctx, p.x + 4, p.y + 4, p.w - 8, p.h - 10, 9);
-      ctx.fill();
-    }
-  }
-
   function drawSentryVision(s) {
-    // Raycasted fan so pillars visually clip the sentry cone
-    const rays = 22;
+    const rays = 20;
     const startAng = s.angle - s.fov * 0.5;
     const step = s.fov / rays;
 
@@ -825,7 +780,6 @@
       const ang = startAng + step * i;
       const dx = Math.cos(ang);
       const dy = Math.sin(ang);
-      // Binary search distance clipped by pillars
       let dist = s.range;
       let ex = s.x + dx * dist;
       let ey = s.y + dy * dist;
@@ -837,16 +791,15 @@
           if (hasLineOfSight(s.x, s.y, s.x + dx * mid, s.y + dy * mid)) lo = mid;
           else hi = mid;
         }
-        dist = lo;
-        ex = s.x + dx * dist;
-        ey = s.y + dy * dist;
+        ex = s.x + dx * lo;
+        ey = s.y + dy * lo;
       }
       ctx.lineTo(ex, ey);
     }
     ctx.closePath();
 
-    const grad = ctx.createRadialGradient(s.x, s.y, 10, s.x, s.y, s.range);
-    grad.addColorStop(0, 'rgba(235, 77, 75, 0.42)');
+    const grad = ctx.createRadialGradient(s.x, s.y, 8, s.x, s.y, s.range);
+    grad.addColorStop(0, 'rgba(235, 77, 75, 0.45)');
     grad.addColorStop(1, 'rgba(242, 166, 90, 0.08)');
     ctx.fillStyle = grad;
     ctx.fill();
@@ -854,31 +807,23 @@
   }
 
   function drawSentries() {
+    for (const s of state.sentries) drawSentryVision(s);
     for (const s of state.sentries) {
-      drawSentryVision(s);
-    }
-    for (const s of state.sentries) {
+      const r = tileSize * 0.25;
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.angle);
-
-      ctx.fillStyle = 'rgba(20, 10, 8, 0.35)';
-      ctx.beginPath();
-      ctx.arc(2, 4, 15, 0, Math.PI * 2);
-      ctx.fill();
-
       ctx.fillStyle = '#3b1f1e';
       ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#eb4d4b';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Glowing eye lens
       ctx.fillStyle = '#ff7979';
       ctx.beginPath();
-      ctx.arc(9, 0, 4.5, 0, Math.PI * 2);
+      ctx.arc(r * 0.6, 0, r * 0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -889,12 +834,11 @@
     ctx.save();
     ctx.translate(p.x, p.y);
     if (p.invuln > 0 && Math.floor(state.time * 12) % 2 === 0) {
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.5;
     }
-
-    ctx.fillStyle = 'rgba(25, 14, 8, 0.3)';
+    ctx.fillStyle = 'rgba(25, 14, 8, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(0, 10, 12, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, p.r * 0.72, p.r * 0.85, p.r * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#2d9c7f';
@@ -902,12 +846,12 @@
     ctx.arc(0, 0, p.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fff5d6';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     ctx.fillStyle = '#ffe07d';
     ctx.beginPath();
-    ctx.arc(0, -1, 4.5, 0, Math.PI * 2);
+    ctx.arc(0, -1, p.r * 0.32, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -951,12 +895,11 @@
 
   function render() {
     drawBackground();
-    drawPeriscopeBeam();
-    drawMarimbaStrip();
+    drawTiles();
+    drawHazards();
     drawStartAndExit();
     drawPrisms();
     drawSentries();
-    drawPillars();
     drawPlayer();
     drawEffects();
   }
