@@ -141,15 +141,16 @@
       // - 4 faster patrolling sentries
       // - 6 dangerous floor hazard tiles ('H')
       // - 4 unstable crumbling tiles ('U') with 2-second countdown
+      // - 2 pulsing acoustic dampeners ('D') that intercept the beam when active
       grid: [
         '################',
         '#S..#..H..P.U.E#',
         '#.#.#..#..#.#..#',
         '#.#.P..H..#.#..#',
-        '#.#.#..#..P.H..#',
+        '#.#.#..#.DP.H..#',
         '#.U.#..P..#.#..#',
         '#.H.#..#.U#.P..#',
-        '#...H..#..H..U.#',
+        '#...H..D..H..U.#',
         '################'
       ],
       sentries: [
@@ -209,6 +210,7 @@
     selectedPrismIndex: -1,
     hazards: [],
     unstableTiles: [],
+    dampeners: [],
     sentries: [],
     motes: [],
     rings: [],
@@ -251,6 +253,7 @@
     state.selectedPrismIndex = -1;
     state.hazards = [];
     state.unstableTiles = [];
+    state.dampeners = [];
 
     for (let r = 0; r < gridRows; r++) {
       for (let c = 0; c < gridCols; c++) {
@@ -294,6 +297,16 @@
             h: tileSize,
             state: 'intact', // 'intact' | 'cracking' | 'crumbled'
             timer: 2.0
+          });
+        } else if (sym === 'D') {
+          state.dampeners.push({
+            c, r,
+            x: center.x,
+            y: center.y,
+            active: (c + r) % 2 === 0,
+            timer: 2.4,
+            cycleActive: 2.6,
+            cycleInactive: 2.2
           });
         }
       }
