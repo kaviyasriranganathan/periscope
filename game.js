@@ -198,6 +198,7 @@
     exitTile: { c: 14, r: 1 },
     walls: [],
     prisms: [],
+    selectedPrismIndex: -1,
     hazards: [],
     sentries: [],
     motes: [],
@@ -234,6 +235,7 @@
 
     state.walls = [];
     state.prisms = [];
+    state.selectedPrismIndex = -1;
     state.hazards = [];
 
     for (let r = 0; r < gridRows; r++) {
@@ -453,6 +455,19 @@
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
+
+    // 1. Responsive prism stalk selection (checked first so clicking a prism always selects it)
+    for (let i = 0; i < state.prisms.length; i++) {
+      const pr = state.prisms[i];
+      if (Math.hypot(mx - pr.x, my - pr.y) <= tileSize * 0.48) {
+        state.selectedPrismIndex = i;
+        sound.playMarimba((pr.c + pr.r + 2) % PENTATONIC.length, 0.9);
+        spawnRing(pr.x, pr.y, '#ffe07d', tileSize * 0.72);
+        return;
+      }
+    }
+
+    // 2. Otherwise, clicking an adjacent tile steps the player there
     const tc = Math.floor((mx - boardX) / tileSize);
     const tr = Math.floor((my - boardY) / tileSize);
     const dc = tc - state.player.c;
@@ -779,14 +794,49 @@
   }
 
   function drawPrisms() {
-    for (const pr of state.prisms) {
+    for (let i = 0; i < state.prisms.length; i++) {
+      const pr = state.prisms[i];
+      const isSelected = i === state.selectedPrismIndex;
+
+      if (isSelected) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 6);
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        // Glowing selection halo
+        ctx.fillStyle = `rgba(255, 224, 125, ${0.20 + pulse * 0.16})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * (0.42 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp pulsing selection ring
+        ctx.strokeStyle = '#ffe07d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * 0.36, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Corner brackets for unmistakable selection state
+        const b = tileSize * 0.42;
+        const l = tileSize * 0.13;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.moveTo(sx * b, sy * (b - l));
+          ctx.lineTo(sx * b, sy * b);
+          ctx.lineTo(sx * (b - l), sy * b);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.rotate(pr.angle);
-      const sz = tileSize * 0.25;
-      ctx.fillStyle = 'rgba(179, 240, 255, 0.92)';
-      ctx.strokeStyle = '#1d6b80';
-      ctx.lineWidth = 2.2;
+      const sz = tileSize * (isSelected ? 0.28 : 0.25);
+      ctx.fillStyle = isSelected ? '#e8fcff' : 'rgba(179, 240, 255, 0.92)';
+      ctx.strokeStyle = isSelected ? '#ffe07d' : '#1d6b80';
+      ctx.lineWidth = isSelected ? 2.8 : 2.2;
       ctx.beginPath();
       ctx.moveTo(sz, 0);
       ctx.lineTo(0, -sz * 0.78);
@@ -802,7 +852,11 @@
       ctx.fill();
       ctx.restore();
 
-      drawMicroLabel('PRISM', pr.x, pr.y + tileSize * 0.36, 'rgba(29,107,128,0.88)', '#e6fbff');
+      if (isSelected) {
+        drawMicroLabel('SELECTED', pr.x, pr.y + tileSize * 0.40, 'rgba(217,164,65,0.96)', '#24160f');
+      } else {
+        drawMicroLabel('PRISM', pr.x, pr.y + tileSize * 0.36, 'rgba(29,107,128,0.88)', '#e6fbff');
+      }
     }
   }
 
